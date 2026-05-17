@@ -2,10 +2,13 @@ const express = require("express");
 const router = express.Router();
 const authController = require("../controllers/authController");
 
-// Kullanıcı kayıt adresi: /api/auth/register
+// Giriş ve Kayıt Rotaları
 router.post("/register", authController.register);
-
-// Giriş adresi: /api/auth/login
 router.post("/login", authController.login);
-// Kepengi en son kapatıyoruz!
+
+// Kurucu Admin İçin Onay ve Reddetme Rotaları
+router.get("/pending-admins", authController.getPendingAdmins);
+router.put("/approve-admin/:userId", authController.approveAdmin);
+router.put("/reject-admin/:userId", authController.rejectAdmin);
+
 module.exports = router;

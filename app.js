@@ -1,48 +1,117 @@
-require("dotenv").config();
 const express = require("express");
-const app = express();
-const mongoose = require("mongoose"); // Veritabanı motorumuz
+const mongoose = require("mongoose");
+const path = require("path");
+// SWAAGER EKLEMELERİ
 const swaggerUi = require("swagger-ui-express");
 const swaggerJsdoc = require("swagger-jsdoc");
+require("dotenv").config();
+
+const app = express();
+const PORT = process.env.PORT || 3000;
 
 app.use(express.json());
-app.use(express.static("public"));
+app.use(express.urlencoded({ extended: true }));
+app.use(express.static(path.join(__dirname, "public")));
 
-// --- MONGODB BULUT (ATLAS) VERİTABANI BAĞLANTISI ---
-const mongoURI = process.env.MONGO_URI;
-mongoose
-  .connect(mongoURI)
-  .then(() => console.log("MongoDB bulut bağlantısı başarıyla kuruldu! 🚀🔥"))
-  .catch((err) => console.error("MongoDB bağlantı hatası:", err));
-
-// --- SWAGGER API DOKÜMANTASYON AYARLARI ---
+// --- SWAGGER AYARLARI ---
 const swaggerOptions = {
-  definition: {
+  swaggerDefinition: {
     openapi: "3.0.0",
     info: {
-      title: "Futbol İstatistik Sistemi API",
+      title: "Futbol İstatistik Takip API",
       version: "1.0.0",
       description:
-        "Sistem Analizi dersi için hazırlanan futbolcu takip API dokümantasyonu",
+        "Galatasaray ve Süper Lig Oyuncu Performans Takip Sistemi API Dokümantasyonu",
     },
-    servers: [{ url: "http://localhost:3000" }],
+    servers: [
+      {
+        url: `http://localhost:${PORT}`,
+      },
+    ],
   },
-  apis: ["./routes/*.js"],
+  apis: ["./routes/*.js"], // Rotalar klasöründeki dosyalardan dökümantasyonu oku diyeceğiz
 };
 
 const swaggerDocs = swaggerJsdoc(swaggerOptions);
 app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerDocs));
+// ------------------------
 
-// --- ROTALARI BAĞLAMA ---
 const authRoutes = require("./routes/authRoutes");
 const playerRoutes = require("./routes/playerRoutes");
 
 app.use("/api/auth", authRoutes);
-app.use("/api/players", playerRoutes); // Gerçek Controller rotamız bağlı
+app.use("/api/players", playerRoutes);
 
-// --- SUNUCUYU AYAĞA KALDIRMA ---
-const PORT = 3000;
+mongoose
+  .connect(process.env.MONGO_URI)
+  .then(async () => {
+    console.log("MongoDB bulut bağlantısı başarıyla kuruldu! 🚀🔥");
+    // İşte aradığın o efsanevi loglama satırı buraya geldi kanka:
+    console.log(`Sunucu http://localhost:${PORT} adresinde aktif!`);
+    console.log(
+      `Swagger dokümantasyonu: http://localhost:${PORT}/api-docs 📊🔥`,
+    );
+
+    // Seed Data
+    const Player = require("./models/Player");
+    const count = await Player.countDocuments();
+    if (count === 0) {
+      const dummyPlayers = [
+        {
+          name: "Mauro Icardi",
+          team: "Galatasaray",
+          goals: 23,
+          assists: 8,
+          xG: 19.85,
+        },
+        {
+          name: "Edin Dzeko",
+          team: "Fenerbahçe",
+          goals: 20,
+          assists: 5,
+          xG: 21.4,
+        },
+        {
+          name: "Barış Alper Yılmaz",
+          team: "Galatasaray",
+          goals: 11,
+          assists: 9,
+          xG: 8.2,
+        },
+        {
+          name: "Rafa Silva",
+          team: "Beşiktaş",
+          goals: 14,
+          assists: 7,
+          xG: 12.5,
+        },
+        {
+          name: "Victor Osimhen",
+          team: "Galatasaray",
+          goals: 18,
+          assists: 4,
+          xG: 19.1,
+        },
+        {
+          name: "Dusan Tadic",
+          team: "Fenerbahçe",
+          goals: 12,
+          assists: 14,
+          xG: 10.5,
+        },
+      ];
+      await Player.insertMany(dummyPlayers);
+      console.log(
+        "Efsanevi Süper Lig test verileri başarıyla MongoDB'ye yüklendi! ⚽🔥",
+      );
+    }
+  })
+  .catch((err) => console.error("MongoDB bağlantı hatası:", err));
+
+app.get("/", (req, res) => {
+  res.sendFile(path.join(__dirname, "public", "index.html"));
+});
+
 app.listen(PORT, () => {
-  console.log(`Sunucu http://localhost:${PORT} adresinde çalışıyor`);
-  console.log(`Swagger dokümantasyonu: http://localhost:3000/api-docs`);
+  // Loglama yukarıda garantiye alındı
 });

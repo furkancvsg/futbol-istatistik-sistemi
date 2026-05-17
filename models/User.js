@@ -4,12 +4,15 @@ const userSchema = new mongoose.Schema({
   username: { type: String, required: true },
   email: { type: String, required: true, unique: true },
   password: { type: String, required: true },
-  // Enum değerlerini hem Türkçe hem İngilizceyi kapsayacak şekilde genişletiyoruz ki hiçbir şey patlayamasın!
   role: {
     type: String,
-    enum: ["Kullanıcı", "Admin", "Kurucu Admin", "User", "user", "admin"],
+    enum: ["Kullanıcı", "Admin", "Kurucu Admin"],
     default: "Kullanıcı",
   },
+  adminRequested: { type: Boolean, default: false },
+  adminApproved: { type: Boolean, default: false },
+  // YENİ: Başvuru gerekçesini tutacak alan
+  adminReason: { type: String, default: "" },
 });
 
 module.exports = mongoose.model("User", userSchema);

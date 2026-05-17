@@ -77,10 +77,28 @@
               class="form-control mb-3"
               placeholder="Şifre"
             />
-            <select id="reg-role" class="form-control mb-3">
-              <option value="Kullanıcı">Kullanıcı (Sadece İzler)</option>
-              <option value="Admin">Admin (Ekleme/Silme Yapar)</option>
-            </select>
+
+            <div class="form-check mb-2 text-start">
+              <input
+                class="form-check-input"
+                type="checkbox"
+                id="reg-admin-request"
+                onchange="toggleReasonField()"
+              />
+              <label class="form-check-label small" for="reg-admin-request">
+                Sistem Yönetici (Admin) Yetkisi Başvurusu Yapmak İstiyorum
+              </label>
+            </div>
+
+            <div id="reason-field-container" class="mb-3" style="display: none">
+              <textarea
+                id="reg-admin-reason"
+                class="form-control form-control-sm"
+                rows="2"
+                placeholder="Lütfen admin olma gerekçenizi yazınız (Örn: Veri girişi yapacağım)..."
+              ></textarea>
+            </div>
+
             <button onclick="register()" class="btn btn-success w-100">
               Hesap Oluştur
             </button>
@@ -164,6 +182,21 @@
         </div>
 
         <div id="player-list-container"></div>
+
+        <div
+          id="creator-panel"
+          class="card p-3 mt-4 shadow-sm border-primary"
+          style="display: none"
+        >
+          <h5 class="text-primary" style="font-weight: 700">
+            👑 Kurucu Admin Onay Paneli
+          </h5>
+          <p class="text-muted small">
+            Adminlik yetkisi başvurusunda bulunan kullanıcılar aşağıda
+            listelenir.
+          </p>
+          <div id="pending-admins-list" class="list-group"></div>
+        </div>
       </div>
     </div>
 
