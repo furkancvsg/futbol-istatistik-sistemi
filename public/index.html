@@ -40,6 +40,24 @@
               class="form-control mb-3"
               placeholder="Şifre"
             />
+            <input
+              type="password"
+              id="login-password"
+              class="form-control mb-3"
+              placeholder="Şifre"
+            />
+
+            <div class="form-check mb-3 text-start">
+              <input
+                class="form-check-input"
+                type="checkbox"
+                id="login-remember"
+              />
+              <label class="form-check-label small" for="login-remember">
+                Oturumu açık tut
+              </label>
+            </div>
+
             <button onclick="login()" class="btn btn-primary w-100">
               Giriş
             </button>
@@ -118,58 +136,31 @@
           style="display: none"
         >
           <h5>Futbolcu Ekle / Güncelle</h5>
-          <div class="row g-2">
-            <div class="col-md-2">
-              <input
-                type="text"
-                id="p-name"
-                class="form-control form-control-sm"
-                placeholder="Ad Soyad"
-              />
+          <div class="row g-2 mb-3">
+            <div class="col-md-3">
+              <input type="text" id="p-name" class="form-control form-control-sm" placeholder="Ad Soyad" />
             </div>
-            <div class="col-md-2">
-              <input
-                type="text"
-                id="p-team"
-                class="form-control form-control-sm"
-                placeholder="Takım"
-              />
+            <div class="col-md-3">
+              <input type="text" id="p-team" class="form-control form-control-sm" placeholder="Takım" />
             </div>
-            <div class="col-md-2">
-              <input
-                type="number"
-                id="p-goals"
-                class="form-control form-control-sm"
-                placeholder="Gol"
-              />
+            <div class="col-md-3">
+              <select id="p-position" class="form-select form-select-sm" onchange="onPositionChange()">
+                <option value="Forvet">Forvet</option>
+                <option value="Orta Saha">Orta Saha</option>
+                <option value="Defans">Defans</option>
+                <option value="Kaleci">Kaleci</option>
+              </select>
             </div>
-            <div class="col-md-2">
-              <input
-                type="number"
-                id="p-assists"
-                class="form-control form-control-sm"
-                placeholder="Asist"
-              />
-            </div>
-            <div class="col-md-2">
-              <input
-                type="number"
-                step="0.01"
-                id="p-xg"
-                class="form-control form-control-sm"
-                placeholder="xG (Örn: 0.85)"
-              />
-            </div>
-            <div class="col-md-2">
-              <button
-                onclick="addPlayer()"
-                class="btn btn-success btn-sm w-100"
-              >
-                Ekle
-              </button>
+            <div class="col-md-3">
+              <button onclick="addPlayer()" class="btn btn-success btn-sm w-100">Ekle</button>
             </div>
           </div>
-        </div>
+
+          <div id="stats-inputs-container" class="row g-2">
+            <div class="col-md-4 stat-field fw-field"><input type="number" id="p-goals" class="form-control form-control-sm" placeholder="Gol" /></div>
+            <div class="col-md-4 stat-field fw-field"><input type="number" id="p-assists" class="form-control form-control-sm" placeholder="Asist" /></div>
+            <div class="col-md-4 stat-field fw-field"><input type="number" step="0.01" id="p-xg" class="form-control form-control-sm" placeholder="xG" /></div>
+          </div>
 
         <div class="mb-3">
           <input
@@ -199,7 +190,30 @@
         </div>
       </div>
     </div>
-
+<div id="league-table-container" class="card p-3 mb-4 shadow-sm">
+          <h4 class="fw-bold mb-3" style="color: #0b1f33;">🏆 Trendyol Süper Lig Puan Durumu</h4>
+          <p class="text-muted small">Oyuncuların detaylı performans analizini görmek için takımların üzerine tıklayın.</p>
+          <div class="table-responsive rounded">
+            <table class="table table-sm table-hover align-middle bg-white m-0" style="font-size: 14px;">
+              <thead style="background-color: #0b1f33; color: #ffffff;">
+                <tr>
+                  <th class="py-2 ps-3" style="width: 10%;">Sıra</th>
+                  <th class="py-2" style="width: 40%;">Takım</th>
+                  <th class="py-2 text-center">O</th>
+                  <th class="py-2 text-center">G</th>
+                  <th class="py-2 text-center">B</th>
+                  <th class="py-2 text-center">M</th>
+                  <th class="py-2 text-center">AG</th>
+                  <th class="py-2 text-center">YG</th>
+                  <th class="py-2 text-center">AV</th>
+                  <th class="py-2 text-center fw-bold" style="background-color: #12304e;">Puan</th>
+                </tr>
+              </thead>
+              <tbody id="league-table-body">
+                </tbody>
+            </table>
+          </div>
+        </div>
     <script src="app.js"></script>
   </body>
 </html>

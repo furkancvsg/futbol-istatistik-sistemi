@@ -57,47 +57,94 @@ mongoose
     const count = await Player.countDocuments();
     if (count === 0) {
       const dummyPlayers = [
+        // Forvetler
         {
           name: "Mauro Icardi",
           team: "Galatasaray",
+          position: "Forvet",
           goals: 23,
           assists: 8,
           xG: 19.85,
         },
         {
-          name: "Edin Dzeko",
-          team: "Fenerbahçe",
-          goals: 20,
-          assists: 5,
-          xG: 21.4,
-        },
-        {
-          name: "Barış Alper Yılmaz",
-          team: "Galatasaray",
-          goals: 11,
-          assists: 9,
-          xG: 8.2,
-        },
-        {
-          name: "Rafa Silva",
-          team: "Beşiktaş",
-          goals: 14,
-          assists: 7,
-          xG: 12.5,
-        },
-        {
           name: "Victor Osimhen",
           team: "Galatasaray",
+          position: "Forvet",
           goals: 18,
           assists: 4,
           xG: 19.1,
         },
         {
+          name: "Edin Dzeko",
+          team: "Fenerbahçe",
+          position: "Forvet",
+          goals: 20,
+          assists: 5,
+          xG: 21.4,
+        },
+
+        // Orta Sahalar
+        {
           name: "Dusan Tadic",
           team: "Fenerbahçe",
+          position: "Orta Saha",
           goals: 12,
           assists: 14,
           xG: 10.5,
+          keyPasses: 65,
+          passAccuracy: 82.4,
+        },
+        {
+          name: "Lucas Torreira",
+          team: "Galatasaray",
+          position: "Orta Saha",
+          goals: 2,
+          assists: 3,
+          xG: 1.1,
+          keyPasses: 28,
+          passAccuracy: 91.2,
+        },
+        {
+          name: "Rafa Silva",
+          team: "Beşiktaş",
+          position: "Orta Saha",
+          goals: 14,
+          assists: 7,
+          xG: 12.5,
+          keyPasses: 42,
+          passAccuracy: 79.8,
+        },
+
+        // Defanslar
+        {
+          name: "Victor Nelsson",
+          team: "Galatasaray",
+          position: "Defans",
+          tackles: 48,
+          interceptions: 35,
+        },
+        {
+          name: "Çağlar Söyüncü",
+          team: "Fenerbahçe",
+          position: "Defans",
+          tackles: 42,
+          interceptions: 39,
+        },
+
+        // Kaleciler
+        {
+          name: "Fernando Muslera",
+          team: "Galatasaray",
+          position: "Kaleci",
+          saves: 92,
+          cleanSheets: 15,
+        },
+        {
+          name: "Dominik Livakovic",
+          team: "Fenerbahçe",
+          position: "Kaleci",
+          saves: 85,
+          cleanSheets: 13,
         },
       ];
       await Player.insertMany(dummyPlayers);
