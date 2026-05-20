@@ -8,7 +8,8 @@ const playerSchema = new mongoose.Schema({
     enum: ["Kaleci", "Defans", "Orta Saha", "Forvet"],
     required: true,
   },
-  // Hücum İstatistikleri (Forvet & Orta Saha)
+  totalMatches: { type: Number, default: 0 }, // Toplam oynadığı maç sayısı
+  starts11: { type: Number, default: 0 }, // İlk 11 başladığı maç sayısı
   goals: { type: Number, default: 0 },
   assists: { type: Number, default: 0 },
   xG: { type: Number, default: 0 },

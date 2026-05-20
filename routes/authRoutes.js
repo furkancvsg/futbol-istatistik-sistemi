@@ -10,5 +10,5 @@ router.post("/login", authController.login);
 router.get("/pending-admins", authController.getPendingAdmins);
 router.put("/approve-admin/:userId", authController.approveAdmin);
 router.put("/reject-admin/:userId", authController.rejectAdmin);
-
+router.get("/active-admins", authController.getActiveAdmins);
 module.exports = router;

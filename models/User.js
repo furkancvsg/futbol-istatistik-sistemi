@@ -6,12 +6,12 @@ const userSchema = new mongoose.Schema({
   password: { type: String, required: true },
   role: {
     type: String,
-    enum: ["Kullanıcı", "Admin", "Kurucu Admin"],
+    enum: ["Kullanıcı", "Admin", "Süper Admin", "Kurucu Admin"],
     default: "Kullanıcı",
   },
+  responsibleTeam: { type: String, default: "" }, // Örn: "Galatasaray", "Fenerbahçe" veya boş (Süper Admin için)
   adminRequested: { type: Boolean, default: false },
   adminApproved: { type: Boolean, default: false },
-  // YENİ: Başvuru gerekçesini tutacak alan
   adminReason: { type: String, default: "" },
 });
 

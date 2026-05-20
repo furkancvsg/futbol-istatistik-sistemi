@@ -2,50 +2,135 @@
 <html lang="tr">
   <head>
     <meta charset="UTF-8" />
-    <title>Futbol İstatistik Sistemi</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Futbol İstatistik ve Performans Analiz Sistemi</title>
     <link
       href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
       rel="stylesheet"
     />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+
+    <style>
+      body {
+        font-family: "Inter", sans-serif;
+        background-color: #f4f6f9;
+        color: #1e293b;
+      }
+      /* FBref Temalı Üst Menü */
+      .navbar-custom {
+        background-color: #0b1f33 !important;
+        border-bottom: 3px solid #1a365d;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+      }
+      .navbar-brand-custom {
+        font-weight: 800;
+        letter-spacing: -0.5px;
+        color: #ffffff !important;
+      }
+      /* Kart Tasarımları */
+      .card-custom {
+        border: none;
+        border-radius: 12px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        background-color: #ffffff;
+        transition: transform 0.2s;
+      }
+      .card-header-custom {
+        font-weight: 700;
+        color: #0b1f33;
+        border-bottom: 2px solid #f1f5f9;
+      }
+      /* Giriş ve Kayıt Panelleri */
+      .auth-card {
+        border-top: 5px solid #0d6efd;
+      }
+      /* Tablo Güzelleştirmeleri */
+      .table-custom-thead {
+        background-color: #0b1f33;
+        color: #ffffff;
+      }
+      .table-custom-thead th {
+        font-weight: 600;
+        text-transform: uppercase;
+        font-size: 12px;
+        letter-spacing: 0.5px;
+        padding: 12px 8px;
+      }
+      /* Kurucu Admin Paneli Özel Sınır */
+      .creator-card {
+        border: 2px solid #6366f1 !important;
+        border-left: 6px solid #6366f1 !important;
+      }
+    </style>
   </head>
   <body class="bg-light">
-    <nav class="navbar navbar-dark bg-dark mb-4">
-      <div class="container d-flex justify-content-between">
-        <span class="navbar-brand">Futbol Takip Sistemi</span>
-        <button
-          id="logout-btn"
-          class="btn btn-outline-danger btn-sm"
-          style="display: none"
-          onclick="logout()"
-        >
-          Çıkış Yap
-        </button>
+    <nav class="navbar navbar-dark navbar-custom mb-4 py-3">
+      <div class="container d-flex justify-content-between align-items-center">
+        <span class="navbar-brand navbar-brand-custom fs-4">
+          📊
+          <span class="text-primary" style="font-weight: 500">SüperLig</span>
+          Analiz
+        </span>
+
+        <div class="d-flex align-items-center gap-3">
+          <div
+            id="user-profile-badge"
+            class="text-white small"
+            style="display: none"
+          >
+            <span class="text-muted">Giriş Yetkisi:</span>
+            <span id="nav-role-badge" class="badge ms-1 px-2 py-1 fw-bold"
+              >...</span
+            >
+          </div>
+          <button
+            id="logout-btn"
+            class="btn btn-sm btn-danger fw-bold px-3 shadow-sm"
+            style="display: none"
+            onclick="logout()"
+          >
+            Çıkış Yap 🚪
+          </button>
+        </div>
       </div>
     </nav>
 
-    <div id="app" class="container">
-      <div id="auth-section" class="row justify-content-center">
-        <div class="col-md-4">
-          <div class="card p-4 shadow">
-            <h3 class="text-center mb-4">Giriş Yap</h3>
-            <input
-              type="email"
-              id="login-email"
-              class="form-control mb-2"
-              placeholder="E-posta"
-            />
-            <input
-              type="password"
-              id="login-password"
-              class="form-control mb-3"
-              placeholder="Şifre"
-            />
-            <input
-              type="password"
-              id="login-password"
-              class="form-control mb-3"
-              placeholder="Şifre"
-            />
+    <div id="app" class="container pb-5">
+      <div id="auth-section" class="row justify-content-center my-5">
+        <div class="col-md-5 col-lg-4">
+          <div class="card card-custom auth-card p-4">
+            <h3 class="text-center fw-bold mb-4" style="color: #0b1f33">
+              Giriş Yap
+            </h3>
+
+            <div class="mb-2">
+              <label class="form-label small fw-semibold text-secondary"
+                >E-posta Adresi</label
+              >
+              <input
+                type="email"
+                id="login-email"
+                class="form-control"
+                placeholder="isim@eposta.com"
+              />
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label small fw-semibold text-secondary"
+                >Şifre</label
+              >
+              <input
+                type="password"
+                id="login-password"
+                class="form-control"
+                placeholder="••••••••"
+              />
+            </div>
 
             <div class="form-check mb-3 text-start">
               <input
@@ -53,17 +138,27 @@
                 type="checkbox"
                 id="login-remember"
               />
-              <label class="form-check-label small" for="login-remember">
-                Oturumu açık tut
+              <label
+                class="form-check-label small text-muted"
+                for="login-remember"
+              >
+                Oturumu açık tut (Beni Hatırla)
               </label>
             </div>
 
-            <button onclick="login()" class="btn btn-primary w-100">
-              Giriş
+            <button
+              onclick="login()"
+              class="btn btn-primary w-100 fw-bold py-2 shadow-sm"
+            >
+              Giriş Yap 🚀
             </button>
-            <hr />
-            <p class="text-center small">
-              Hesabın yok mu? <a href="#" onclick="showRegister()">Kayıt Ol</a>
+
+            <hr class="text-muted" />
+            <p class="text-center small mb-0">
+              Hesabın yok mu?
+              <a href="#" class="fw-bold" onclick="showRegister()"
+                >Hemen Kayıt Ol</a
+              >
             </p>
           </div>
         </div>
@@ -71,30 +166,50 @@
 
       <div
         id="register-section"
-        class="row justify-content-center"
+        class="row justify-content-center my-5"
         style="display: none"
       >
-        <div class="col-md-4">
-          <div class="card p-4 shadow">
-            <h3 class="text-center mb-4">Kayıt Ol</h3>
-            <input
-              type="text"
-              id="reg-name"
-              class="form-control mb-2"
-              placeholder="Ad Soyad"
-            />
-            <input
-              type="email"
-              id="reg-email"
-              class="form-control mb-2"
-              placeholder="E-posta"
-            />
-            <input
-              type="password"
-              id="reg-password"
-              class="form-control mb-3"
-              placeholder="Şifre"
-            />
+        <div class="col-md-5 col-lg-4">
+          <div class="card card-custom p-4 border-top border-5 border-success">
+            <h3 class="text-center fw-bold mb-4" style="color: #0b1f33">
+              Hesap Oluştur
+            </h3>
+
+            <div class="mb-2">
+              <label class="form-label small fw-semibold text-secondary"
+                >Ad Soyad</label
+              >
+              <input
+                type="text"
+                id="reg-name"
+                class="form-control"
+                placeholder="Adınız Soyadınız"
+              />
+            </div>
+
+            <div class="mb-2">
+              <label class="form-label small fw-semibold text-secondary"
+                >E-posta Adresi</label
+              >
+              <input
+                type="email"
+                id="reg-email"
+                class="form-control"
+                placeholder="isim@eposta.com"
+              />
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label small fw-semibold text-secondary"
+                >Şifre</label
+              >
+              <input
+                type="password"
+                id="reg-password"
+                class="form-control"
+                placeholder="••••••••"
+              />
+            </div>
 
             <div class="form-check mb-2 text-start">
               <input
@@ -103,47 +218,182 @@
                 id="reg-admin-request"
                 onchange="toggleReasonField()"
               />
-              <label class="form-check-label small" for="reg-admin-request">
-                Sistem Yönetici (Admin) Yetkisi Başvurusu Yapmak İstiyorum
+              <label
+                class="form-check-label small text-dark fw-medium"
+                for="reg-admin-request"
+              >
+                Sistem Yönetici (Admin) yetkisi talep ediyorum.
               </label>
             </div>
 
+            <div id="team-request-container" class="mb-2" style="display: none">
+              <label class="form-label small fw-semibold text-secondary mb-1"
+                >Yöneteceğiniz Takım:</label
+              >
+              <select
+                id="reg-admin-team"
+                class="form-select form-select-sm"
+              ></select>
+            </div>
+
             <div id="reason-field-container" class="mb-3" style="display: none">
+              <label class="form-label small fw-semibold text-secondary mb-1"
+                >Başvuru Gerekçesi:</label
+              >
               <textarea
                 id="reg-admin-reason"
                 class="form-control form-control-sm"
                 rows="2"
-                placeholder="Lütfen admin olma gerekçenizi yazınız (Örn: Veri girişi yapacağım)..."
+                placeholder="Neden yetki istiyorsunuz? (Örn: Galatasaray veri girişi muhabiriyim)..."
               ></textarea>
             </div>
 
-            <button onclick="register()" class="btn btn-success w-100">
-              Hesap Oluştur
+            <button
+              onclick="register()"
+              class="btn btn-success w-100 fw-bold py-2 shadow-sm"
+            >
+              Kayıt Başvurusunu Tamamla 🎉
             </button>
-            <hr />
-            <p class="text-center small">
+
+            <hr class="text-muted" />
+            <p class="text-center small mb-0">
               Zaten hesabın var mı?
-              <a href="#" onclick="showLogin()">Giriş Yap</a>
+              <a href="#" class="fw-bold" onclick="showLogin()">Giriş Yap</a>
             </p>
           </div>
         </div>
       </div>
 
       <div id="main-content" style="display: none">
+        <div id="league-table-container" class="card card-custom p-4 mb-4">
+          <h4 class="fw-bold mb-1 card-custom-title" style="color: #0b1f33">
+            🏆 Trendyol Süper Lig Puan Durumu
+          </h4>
+          <p class="text-muted small mb-3">
+            Gelişmiş mevki bazlı scout analizlerini ve performans tablolarını
+            incelemek için takımların üzerine tıklayın.
+          </p>
+          <div class="table-responsive rounded border">
+            <table
+              class="table table-sm table-hover align-middle bg-white m-0 text-center"
+              style="font-size: 14px"
+            >
+              <thead class="table-custom-thead text-white">
+                <tr>
+                  <th class="py-2 ps-3 text-start" style="width: 8%">Sıra</th>
+                  <th class="py-2 text-start" style="width: 37%">Takım</th>
+                  <th class="py-2">O</th>
+                  <th class="py-2">G</th>
+                  <th class="py-2">B</th>
+                  <th class="py-2">M</th>
+                  <th class="py-2">AG</th>
+                  <th class="py-2">YG</th>
+                  <th class="py-2">AV</th>
+                  <th class="py-2 fw-bold" style="background-color: #1a365d">
+                    Puan
+                  </th>
+                </tr>
+              </thead>
+              <tbody id="league-table-body" class="text-start"></tbody>
+            </table>
+          </div>
+        </div>
+
         <div
           id="admin-actions"
-          class="card p-3 mb-4 shadow-sm"
+          class="card card-custom p-4 mb-4 border-start border-5 border-primary"
           style="display: none"
         >
-          <h5>Futbolcu Ekle / Güncelle</h5>
-          <div class="row g-2 mb-3">
-            <div class="col-md-3">
-              <input type="text" id="p-name" class="form-control form-control-sm" placeholder="Ad Soyad" />
+          <div id="super-admin-team-zone" style="display: none">
+            <h5 class="fw-bold mb-3 text-success">
+              🏆 Lige Yeni Takım Ekle (Küme Düşme / Çıkma)
+            </h5>
+            <div
+              class="row g-2 mb-4 p-2 rounded"
+              style="background-color: #f0fdf4"
+            >
+              <div class="col-md-3">
+                <input
+                  type="text"
+                  id="t-name"
+                  class="form-control form-control-sm"
+                  placeholder="Takım Adı (Örn: Göztepe)"
+                />
+              </div>
+              <div class="col-md-1">
+                <input
+                  type="number"
+                  id="t-g"
+                  class="form-control form-control-sm"
+                  placeholder="G"
+                  title="Galibiyet"
+                />
+              </div>
+              <div class="col-md-1">
+                <input
+                  type="number"
+                  id="t-b"
+                  class="form-control form-control-sm"
+                  placeholder="B"
+                  title="Beraberlik"
+                />
+              </div>
+              <div class="col-md-1">
+                <input
+                  type="number"
+                  id="t-m"
+                  class="form-control form-control-sm"
+                  placeholder="M"
+                  title="Mağlubiyet"
+                />
+              </div>
+              <div class="col-md-2">
+                <input
+                  type="number"
+                  id="t-ag"
+                  class="form-control form-control-sm"
+                  placeholder="AG"
+                  title="Atılan Gol"
+                />
+              </div>
+              <div class="col-md-2">
+                <input
+                  type="number"
+                  id="t-yg"
+                  class="form-control form-control-sm"
+                  placeholder="YG"
+                  title="Yenilen Gol"
+                />
+              </div>
+              <div class="col-md-2">
+                <button
+                  onclick="addTeamToServer()"
+                  class="btn btn-success btn-sm w-100 fw-bold"
+                >
+                  Takımı Ekle 📈
+                </button>
+              </div>
             </div>
+            <hr class="text-muted" />
+          </div>
+
+          <h5 class="fw-bold mb-3 text-primary">
+            ⚽ Futbolcu Veri Girişi / Güncelleme Paneli
+          </h5>
+            <div class="row g-2 mb-3">
             <div class="col-md-3">
-              <input type="text" id="p-team" class="form-control form-control-sm" placeholder="Takım" />
+              <input type="text" id="p-name" class="form-control form-control-sm" placeholder="Oyuncu Adı Soyadı" />
             </div>
-            <div class="col-md-3">
+            <div class="col-md-2">
+              <select id="p-team" class="form-select form-select-sm"></select>
+            </div>
+            <div class="col-md-2">
+              <input type="number" id="p-totalmatches" class="form-control form-control-sm" placeholder="Toplam Maç" title="Toplam Oynadığı Maç Sayısı" />
+            </div>
+            <div class="col-md-2">
+              <input type="number" id="p-starts11" class="form-control form-control-sm" placeholder="11 Başlama" title="İlk 11 Başladığı Maç Sayısı" />
+            </div>
+            <div class="col-md-1">
               <select id="p-position" class="form-select form-select-sm" onchange="onPositionChange()">
                 <option value="Forvet">Forvet</option>
                 <option value="Orta Saha">Orta Saha</option>
@@ -151,23 +401,60 @@
                 <option value="Kaleci">Kaleci</option>
               </select>
             </div>
-            <div class="col-md-3">
-              <button onclick="addPlayer()" class="btn btn-success btn-sm w-100">Ekle</button>
+            <div class="col-md-2">
+              <button onclick="addPlayer()" class="btn btn-primary btn-sm w-100 fw-bold shadow-sm">💾 Sistemi Güncelle</button>
             </div>
           </div>
+              <div class="col-md-3">
+                <button
+                  onclick="addPlayer()"
+                  class="btn btn-primary btn-sm w-100 fw-bold shadow-sm"
+                >
+                  💾 Sistemi Güncelle
+                </button>
+              </div>
+            </div>
 
-          <div id="stats-inputs-container" class="row g-2">
-            <div class="col-md-4 stat-field fw-field"><input type="number" id="p-goals" class="form-control form-control-sm" placeholder="Gol" /></div>
-            <div class="col-md-4 stat-field fw-field"><input type="number" id="p-assists" class="form-control form-control-sm" placeholder="Asist" /></div>
-            <div class="col-md-4 stat-field fw-field"><input type="number" step="0.01" id="p-xg" class="form-control form-control-sm" placeholder="xG" /></div>
+          <div
+            id="stats-inputs-container"
+            class="row g-2 p-2 rounded"
+            style="background-color: #f8fafc"
+          >
+            <div class="col-md-4">
+              <input
+                type="number"
+                id="p-goals"
+                class="form-control form-control-sm"
+                placeholder="Gol"
+              />
+            </div>
+            <div class="col-md-4">
+              <input
+                type="number"
+                id="p-assists"
+                class="form-control form-control-sm"
+                placeholder="Asist"
+              />
+            </div>
+            <div class="col-md-4">
+              <input
+                type="number"
+                step="0.01"
+                id="p-xg"
+                class="form-control form-control-sm"
+                placeholder="Beklenen Gol (xG)"
+              />
+            </div>
           </div>
+        </div>
 
         <div class="mb-3">
           <input
             type="text"
             id="search-input"
-            class="form-control"
-            placeholder="Futbolcu adı veya Takım ara..."
+            class="form-control form-control-lg border-2 shadow-sm"
+            style="font-size: 15px; border-radius: 10px"
+            placeholder="🔍 Mevcut listede oyuncu adı veya aramak istediğiniz niteliği yazın..."
             onkeyup="filterPlayers()"
           />
         </div>
@@ -176,44 +463,47 @@
 
         <div
           id="creator-panel"
-          class="card p-3 mt-4 shadow-sm border-primary"
+          class="card card-custom p-4 mt-5 creator-card"
           style="display: none"
         >
-          <h5 class="text-primary" style="font-weight: 700">
-            👑 Kurucu Admin Onay Paneli
-          </h5>
-          <p class="text-muted small">
-            Adminlik yetkisi başvurusunda bulunan kullanıcılar aşağıda
-            listelenir.
+          <h4 class="text-primary fw-extrabold mb-1">
+            👑 Kurucu Admin Genel Yönetim Merkezi
+          </h4>
+          <p class="text-muted small mb-4">
+            Sistem yetkilendirmelerini kontrol edin, bekleyen başvuruları
+            yönetin ve aktif mod kadrosunu izleyin.
           </p>
-          <div id="pending-admins-list" class="list-group"></div>
-        </div>
-      </div>
-    </div>
-<div id="league-table-container" class="card p-3 mb-4 shadow-sm">
-          <h4 class="fw-bold mb-3" style="color: #0b1f33;">🏆 Trendyol Süper Lig Puan Durumu</h4>
-          <p class="text-muted small">Oyuncuların detaylı performans analizini görmek için takımların üzerine tıklayın.</p>
-          <div class="table-responsive rounded">
-            <table class="table table-sm table-hover align-middle bg-white m-0" style="font-size: 14px;">
-              <thead style="background-color: #0b1f33; color: #ffffff;">
+
+          <h6 class="fw-bold text-dark mb-2">
+            📥 Onay Bekleyen Adminlik Başvuruları
+          </h6>
+          <div id="pending-admins-list" class="list-group shadow-sm mb-4"></div>
+
+          <h6
+            class="fw-bold text-success mb-2"
+            style="border-top: 1px dashed #cbd5e1; padding-top: 20px"
+          >
+            🛡️ Aktif Sistem Yöneticileri ve Sorumluluk Alanları
+          </h6>
+          <div class="table-responsive rounded border shadow-sm">
+            <table
+              class="table table-sm table-hover align-middle bg-white m-0"
+              style="font-size: 13px"
+            >
+              <thead class="table-dark">
                 <tr>
-                  <th class="py-2 ps-3" style="width: 10%;">Sıra</th>
-                  <th class="py-2" style="width: 40%;">Takım</th>
-                  <th class="py-2 text-center">O</th>
-                  <th class="py-2 text-center">G</th>
-                  <th class="py-2 text-center">B</th>
-                  <th class="py-2 text-center">M</th>
-                  <th class="py-2 text-center">AG</th>
-                  <th class="py-2 text-center">YG</th>
-                  <th class="py-2 text-center">AV</th>
-                  <th class="py-2 text-center fw-bold" style="background-color: #12304e;">Puan</th>
+                  <th class="ps-3 py-2">Yönetici Adı</th>
+                  <th class="py-2">E-posta Adresi</th>
+                  <th class="py-2">Sistem Rolü</th>
+                  <th class="py-2 pe-3 text-end">Sorumlu Olduğu Kulüp</th>
                 </tr>
               </thead>
-              <tbody id="league-table-body">
-                </tbody>
+              <tbody id="active-admins-list-body"></tbody>
             </table>
           </div>
         </div>
+      </div>
+    </div>
     <script src="app.js"></script>
   </body>
 </html>

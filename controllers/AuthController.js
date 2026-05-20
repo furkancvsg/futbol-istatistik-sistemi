@@ -29,6 +29,8 @@ exports.register = async (req, res) => {
       role: "Kullanıcı",
       adminRequested: requestAdmin ? true : false,
       adminApproved: false,
+      // Kullanıcı hangi takımı seçtiyse direkt buraya kaydediyoruz:
+      responsibleTeam: requestAdmin ? req.body.requestedTeam : "",
       adminReason: requestAdmin ? adminReason : "",
     });
 
@@ -63,7 +65,7 @@ exports.login = async (req, res) => {
     }
 
     const token = jwt.sign(
-      { id: user._id, role: user.role },
+      { id: user._id, role: user.role, responsibleTeam: user.responsibleTeam },
       "futbol_istatistik_gizli_anahtar_jwt",
       { expiresIn: "1d" },
     );
@@ -90,44 +92,65 @@ exports.getPendingAdmins = async (req, res) => {
 };
 
 // 4. ADMİNLİK BAŞVURUSUNU ONAYLA
+// ADMİNLİK BAŞVURUSUNU KULLANICININ KENDİ SEÇTİĞİ ROL/TAKIMLA ONAYLA
 exports.approveAdmin = async (req, res) => {
   try {
     const { userId } = req.params;
-    const user = await User.findById(userId);
+    const { targetRole } = req.body; // Sadece "Takım Admini" mi "Süper Admin" mi olduğunu alıyoruz
 
+    const user = await User.findById(userId);
     if (!user) return res.status(404).json({ error: "Kullanıcı bulunamadı!" });
 
-    user.role = "Admin";
+    // Eğer Süper Admin seçildiyse takımı temizle, aksi halde kayıt olurken seçtiği takım aynen kalır!
+    user.role = targetRole;
+    if (targetRole === "Süper Admin") {
+      user.responsibleTeam = "";
+    }
+
     user.adminApproved = true;
+    user.adminRequested = false;
+
     await user.save();
 
-    res
-      .status(200)
-      .json({ message: `${user.username} artık resmi bir Admin! 👑` });
+    res.status(200).json({
+      message: `${user.username} başarıyla onaylandı! Rolü: ${user.role} ${user.responsibleTeam ? `(${user.responsibleTeam})` : ""}`,
+    });
   } catch (error) {
     console.error("Onay Hatası:", error);
     res.status(500).json({ error: "Onaylama sırasında hata oluştu." });
   }
 };
-
 // 5. YENİ: ADMİNLİK BAŞVURUSUNU REDDET
+
 exports.rejectAdmin = async (req, res) => {
   try {
     const { userId } = req.params;
-    const user = await User.findById(userId);
 
-    if (!user) return res.status(404).json({ error: "Kullanıcı bulunamadı!" });
+    // Kullanıcıyı bul ve veritabanından tamamen kazı kanka
+    const deletedUser = await User.findByIdAndDelete(userId);
 
-    // İstek durumlarını sıfırlayıp listeden düşürüyoruz
-    user.adminRequested = false;
-    user.adminReason = "";
-    await user.save();
+    if (!deletedUser) {
+      return res.status(404).json({ error: "Kullanıcı bulunamadı!" });
+    }
 
     res.status(200).json({
-      message: `${user.username} isimli kullanıcının başvurusu reddedildi. ❌`,
+      message: "Başvuru reddedildi ve kullanıcı hesabı tamamen silindi. ❌",
     });
   } catch (error) {
     console.error("Reddetme Hatası:", error);
-    res.status(500).json({ error: "Reddetme sırasında hata oluştu." });
+    res.status(500).json({ error: "İşlem sırasında bir hata oluştu." });
+  }
+};
+// AKTİF ADMİNLERİ VE SÜPER ADMİNLERİ LİSTELE
+exports.getActiveAdmins = async (req, res) => {
+  try {
+    // Rolü Admin veya Süper Admin olan kullanıcıları bul (Kurucu Admin'i listelemeye gerek yok)
+    const activeAdmins = await User.find({
+      role: { $in: ["Admin", "Süper Admin"] },
+    }).select("-password");
+    res.status(200).json(activeAdmins);
+  } catch (error) {
+    console.error("Aktif adminler getirilemedi:", error);
+    res.status(500).json({ error: "Yönetici listesi alınamadı." });
   }
 };
