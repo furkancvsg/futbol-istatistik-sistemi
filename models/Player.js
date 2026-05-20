@@ -13,7 +13,8 @@ const playerSchema = new mongoose.Schema({
   goals: { type: Number, default: 0 },
   assists: { type: Number, default: 0 },
   xG: { type: Number, default: 0 },
-
+  dribbles: { type: Number, default: 0 }, // Başarılı çalım (Kanatlar için)
+  crosses: { type: Number, default: 0 }, // İsabetli orta (Kanat ve Bekler için)
   // Oyun Kurma İstatistikleri (Orta Saha)
   keyPasses: { type: Number, default: 0 },
   passAccuracy: { type: Number, default: 0 }, // Örn: 85.5

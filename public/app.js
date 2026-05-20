@@ -41,7 +41,6 @@ function showDashboard() {
   document.getElementById("main-content").style.display = "block";
   document.getElementById("logout-btn").style.display = "block";
 
-  // Hafızadan güncel rollerimizi eksiksiz çekiyoruz kanka
   const currentRole =
     localStorage.getItem("role") || sessionStorage.getItem("role");
   const currentTeam =
@@ -52,7 +51,6 @@ function showDashboard() {
   document.getElementById("user-profile-badge").style.display = "block";
   const roleBadgeObj = document.getElementById("nav-role-badge");
 
-  // Çakışan değişken ismini (currentRole) buraya sabitledik ve rozetleri bağladık kanka
   if (currentRole === "Kurucu Admin") {
     roleBadgeObj.textContent = "👑 Kurucu Admin";
     roleBadgeObj.className = "badge bg-danger border border-warning shadow-sm";
@@ -68,16 +66,17 @@ function showDashboard() {
     roleBadgeObj.className = "badge bg-success shadow-sm";
     document.getElementById("creator-panel").style.display = "none";
   } else if (currentRole === "Admin") {
-    roleBadgeObj.textContent = `📋 Mod (${currentTeam})`;
+    roleBadgeObj.textContent = `📋 Sorumlu Mod (${currentTeam})`;
     roleBadgeObj.className = "badge bg-primary shadow-sm";
+    document.getElementById("super-admin-team-zone").style.display = "none";
     document.getElementById("creator-panel").style.display = "none";
   } else {
     roleBadgeObj.textContent = "⚽ Kullanıcı";
     roleBadgeObj.className = "badge bg-secondary shadow-sm";
+    document.getElementById("super-admin-team-zone").style.display = "none";
     document.getElementById("creator-panel").style.display = "none";
   }
 
-  // Admin veya Kurucu Admin ise futbolcu ekleme paneli gözüksün
   if (
     currentRole === "Admin" ||
     currentRole === "Kurucu Admin" ||
@@ -103,19 +102,24 @@ async function toggleReasonField() {
     teamContainer.style.display = "block";
 
     try {
-      const res = await fetch("/api/players/distinct-teams");
+      // GÜNCELLEME: Artık oyuncuların içindeki eski metinleri değil,
+      // yeni oluşturduğumuz gerçek dinamik takım tablosunu (/api/players/teams) sorguluyoruz kanka!
+      const res = await fetch("/api/players/teams");
       const teams = await res.json();
       const selectObj = document.getElementById("reg-admin-team");
 
-      if (teams.length === 0) {
-        selectObj.innerHTML = `<option value="">Sistemde henüz takım yok</option>`;
+      if (!teams || teams.length === 0) {
+        selectObj.innerHTML = `<option value="">Sistemde henüz kayıtlı takım bulunmamaktadır.</option>`;
       } else {
+        // Gelen nesne dizisindeki takım isimlerini (.name) mermi gibi map ediyoruz
         selectObj.innerHTML = teams
-          .map((t) => `<option value="${t}">${t}</option>`)
+          .map((t) => `<option value="${t.name}">${t.name}</option>`)
           .join("");
       }
     } catch (err) {
-      console.error("Takımlar yüklenirken hata:", err);
+      console.error("Kayıt ekranı takım listesi yüklenirken hata oluştu:", err);
+      document.getElementById("reg-admin-team").innerHTML =
+        `<option value="">Takımlar yüklenemedi.</option>`;
     }
   } else {
     reasonContainer.style.display = "none";
@@ -130,9 +134,10 @@ async function register() {
   const requestAdmin = document.getElementById("reg-admin-request").checked;
   const adminReason = document.getElementById("reg-admin-reason").value.trim();
 
-  if (!name || !email || !password) return alert("Lütfen tüm alanları doldur!");
+  if (!name || !email || !password)
+    return alert("Lütfen zorunlu alanların tamamını doldurunuz.");
   if (requestAdmin && !adminReason)
-    return alert("Adminlik başvurusu için lütfen bir gerekçe yazın!");
+    return alert("Yönetici yetki talebi için lütfen bir gerekçe belirtiniz.");
 
   try {
     const res = await fetch("/api/auth/register", {
@@ -151,12 +156,14 @@ async function register() {
     });
     const data = await res.json();
     if (res.ok) {
-      alert(data.message || "Kayıt başarılı!");
+      alert(data.message || "Kayıt işlemi başarıyla gerçekleştirilmiştir.");
       document.getElementById("reg-admin-request").checked = false;
       document.getElementById("reg-admin-reason").value = "";
       toggleReasonField();
       showLogin();
-    } else alert(data.error || "Kayıt başarısız oldu!");
+    } else {
+      alert(data.error || "Kayıt işlemi gerçekleştirilemedi.");
+    }
   } catch (err) {
     console.error(err);
   }
@@ -179,7 +186,6 @@ async function login() {
     const data = await res.json();
 
     if (res.ok) {
-      // Token şifresini frontend tarafında da çözerek içindeki takımı garantiye alıyoruz kanka
       let responsibleTeam = data.responsibleTeam || "";
       if (!responsibleTeam && data.token) {
         try {
@@ -188,7 +194,7 @@ async function login() {
           const payload = JSON.parse(window.atob(base64));
           responsibleTeam = payload.responsibleTeam || "";
         } catch (e) {
-          console.error("Token parse hatası:", e);
+          console.error("Token ayrıştırma hatası:", e);
         }
       }
 
@@ -211,7 +217,10 @@ async function login() {
       }
       showDashboard();
     } else {
-      alert(data.error || "Giriş başarısız!");
+      alert(
+        data.error ||
+          "Kimlik doğrulama başarısız. Giriş bilgilerinizi kontrol ediniz.",
+      );
     }
   } catch (err) {
     console.error(err);
@@ -232,15 +241,14 @@ async function fetchPlayers() {
     } else {
       document.getElementById("player-list-container").innerHTML = `
         <div class="alert alert-info text-center mt-4 shadow-sm">
-          💡 Analiz detaylarını görmek için lütfen yukarıdaki puan durumundan bir takıma tıklayın.
+          💡 Detaylı performans analizlerini görüntülemek için lütfen yukarıdaki puan tablosundan bir takım seçiniz.
         </div>`;
     }
   } catch (err) {
-    console.error("Veriler yüklenemedi!");
+    console.error("Sporcu verileri yüklenemedi.");
   }
 }
 
-// public/app.js içindeki renderPlayerList fonksiyonunun kafa kısmı:
 function renderPlayerList(players) {
   const role = localStorage.getItem("role") || sessionStorage.getItem("role");
   const userTeam =
@@ -250,7 +258,14 @@ function renderPlayerList(players) {
   const isAdmin =
     role === "Admin" || role === "Kurucu Admin" || role === "Süper Admin";
 
-  const categories = ["Forvet", "Orta Saha", "Defans", "Kaleci"];
+  const categories = [
+    "Forvet",
+    "Kanat",
+    "Orta Saha",
+    "Bek",
+    "Defans",
+    "Kaleci",
+  ];
 
   let html = `
     <div class="d-flex justify-content-between align-items-center mt-4 mb-3">
@@ -265,13 +280,16 @@ function renderPlayerList(players) {
     const catPlayers = players.filter((p) => p.position === cat);
     if (catPlayers.length === 0) return;
 
-    // DOĞRU YER: Burada 'p' kullanılmaz kanka, düz metin olarak başlığı basıyoruz:
     let thFields = `<th class="text-center" style="background-color: #1e293b; color: #fff;">Toplam Maç</th><th class="text-center" style="background-color: #334155; color: #fff;">11 Başlama</th>`;
 
     if (cat === "Forvet") {
       thFields += `<th class="text-center">Gol</th><th class="text-center">Asist</th><th class="text-center">Skor Katkısı (G+A)</th><th class="text-center">xG</th><th class="text-center">G-xG</th>`;
+    } else if (cat === "Kanat") {
+      thFields += `<th class="text-center">Gol</th><th class="text-center">Asist</th><th class="text-center">Başarılı Çalım</th><th class="text-center">İsabetli Orta</th>`;
     } else if (cat === "Orta Saha") {
       thFields += `<th class="text-center">Gol</th><th class="text-center">Asist</th><th class="text-center">Skor Katkısı (G+A)</th><th class="text-center">Kilit Pas</th><th class="text-center">Pas %</th>`;
+    } else if (cat === "Bek") {
+      thFields += `<th class="text-center">Asist</th><th class="text-center">Top Çalma</th><th class="text-center">İsabetli Orta</th>`;
     } else if (cat === "Defans") {
       thFields += `<th class="text-center">Gol</th><th class="text-center">Asist</th><th class="text-center">Top Çalma</th><th class="text-center">Pas Arası</th>`;
     } else if (cat === "Kaleci") {
@@ -293,7 +311,6 @@ function renderPlayerList(players) {
             <tbody>
                 ${catPlayers
                   .map((p) => {
-                    // DOĞRU YER: 'p' değişkeni tam olarak burada, .map döngüsünün İÇİNDE kullanılır kanka!
                     let tdFields = `<td class="text-center fw-semibold text-dark">${p.totalMatches || 0}</td><td class="text-center fw-semibold text-primary">${p.starts11 || 0}</td>`;
 
                     const goals = parseInt(p.goals) || 0;
@@ -309,8 +326,12 @@ function renderPlayerList(players) {
                             ? "text-danger fw-bold"
                             : "text-muted";
                       tdFields += `<td class="text-center fw-bold">${goals}</td><td class="text-center">${assists}</td><td class="text-center table-warning fw-bold">${totalContribution}</td><td class="text-center text-primary">${(p.xG || 0).toFixed(2)}</td><td class="text-center ${diffClass}">${diff > 0 ? "+" : ""}${diff}</td>`;
+                    } else if (cat === "Kanat") {
+                      tdFields += `<td class="text-center fw-bold">${goals}</td><td class="text-center">${assists}</td><td class="text-center text-info fw-semibold">${p.dribbles || 0}</td><td class="text-center text-success fw-semibold">${p.crosses || 0}</td>`;
                     } else if (cat === "Orta Saha") {
                       tdFields += `<td class="text-center fw-bold text-dark">${goals}</td><td class="text-center text-dark">${assists}</td><td class="text-center table-warning fw-bold">${totalContribution}</td><td class="text-center text-info fw-semibold">${p.keyPasses || 0}</td><td class="text-center text-success fw-semibold">%${p.passAccuracy || 0}</td>`;
+                    } else if (cat === "Bek") {
+                      tdFields += `<td class="text-center fw-bold">${assists}</td><td class="text-center text-dark fw-semibold">${p.tackles || 0}</td><td class="text-center text-success fw-semibold">${p.crosses || 0}</td>`;
                     } else if (cat === "Defans") {
                       tdFields += `<td class="text-center">${goals}</td><td class="text-center">${assists}</td><td class="text-center text-dark fw-semibold">${p.tackles || 0}</td><td class="text-center text-dark fw-semibold">${p.interceptions || 0}</td>`;
                     } else if (cat === "Kaleci") {
@@ -336,7 +357,7 @@ function renderPlayerList(players) {
                                 <button class="btn btn-sm btn-link text-danger p-0" style="text-decoration:none; font-weight:600;" onclick="deletePlayer('${p._id}')">Sil</button>
                             </td>`
                             : isAdmin
-                              ? `<td class="text-end text-muted small" style="padding-right:15px; font-style: italic;">Yetki Yok</td>`
+                              ? `<td class="text-end text-muted small" style="padding-right:15px; font-style: italic;">Yetki Yetersiz</td>`
                               : ""
                         }
                     </tr>
@@ -350,72 +371,89 @@ function renderPlayerList(players) {
   });
   document.getElementById("player-list-container").innerHTML = html;
 }
+
 // --- 5. ADMİN İŞLEMLERİ (EKLE/SİL/DÜZENLE) ---
 function onPositionChange(selectedPos = null) {
   const pos = selectedPos || document.getElementById("p-position").value;
   const container = document.getElementById("stats-inputs-container");
+  let html = "";
 
   if (pos === "Forvet") {
-    container.innerHTML = `
-      <div class="col-md-4"><input type="number" id="p-goals" class="form-control form-control-sm" placeholder="Gol" /></div>
-      <div class="col-md-4"><input type="number" id="p-assists" class="form-control form-control-sm" placeholder="Asist" /></div>
-      <div class="col-md-4"><input type="number" step="0.01" id="p-xg" class="form-control form-control-sm" placeholder="xG" /></div>
-    `;
+    html = `
+      <div class="col-md-4"><input type="number" id="p-goals" class="form-control form-control-sm" placeholder="Gol sayısı" /></div>
+      <div class="col-md-4"><input type="number" id="p-assists" class="form-control form-control-sm" placeholder="Asist sayısı" /></div>
+      <div class="col-md-4"><input type="number" step="0.01" id="p-xg" class="form-control form-control-sm" placeholder="xG (Beklenen Gol)" /></div>`;
+  } else if (pos === "Kanat") {
+    html = `
+      <div class="col-md-3"><input type="number" id="p-goals" class="form-control form-control-sm" placeholder="Gol sayısı" /></div>
+      <div class="col-md-3"><input type="number" id="p-assists" class="form-control form-control-sm" placeholder="Asist sayısı" /></div>
+      <div class="col-md-3"><input type="number" id="p-dribbles" class="form-control form-control-sm" placeholder="Başarılı Çalım" /></div>
+      <div class="col-md-3"><input type="number" id="p-crosses" class="form-control form-control-sm" placeholder="İsabetli Orta" /></div>`;
   } else if (pos === "Orta Saha") {
-    container.innerHTML = `
-      <div class="col-md-3"><input type="number" id="p-goals" class="form-control form-control-sm" placeholder="Gol" /></div>
-      <div class="col-md-3"><input type="number" id="p-assists" class="form-control form-control-sm" placeholder="Asist" /></div>
+    html = `
+      <div class="col-md-3"><input type="number" id="p-goals" class="form-control form-control-sm" placeholder="Gol sayısı" /></div>
+      <div class="col-md-3"><input type="number" id="p-assists" class="form-control form-control-sm" placeholder="Asist sayısı" /></div>
       <div class="col-md-3"><input type="number" id="p-keypasses" class="form-control form-control-sm" placeholder="Kilit Pas" /></div>
-      <div class="col-md-3"><input type="number" step="0.1" id="p-passaccuracy" class="form-control form-control-sm" placeholder="Pas İsabet %" /></div>
-    `;
+      <div class="col-md-3"><input type="number" id="p-passaccuracy" class="form-control form-control-sm" placeholder="Pas Başarı %" /></div>`;
+  } else if (pos === "Bek") {
+    html = `
+      <div class="col-md-4"><input type="number" id="p-assists" class="form-control form-control-sm" placeholder="Asist sayısı" /></div>
+      <div class="col-md-4"><input type="number" id="p-tackles" class="form-control form-control-sm" placeholder="Top Çalma" /></div>
+      <div class="col-md-4"><input type="number" id="p-crosses" class="form-control form-control-sm" placeholder="İsabetli Orta" /></div>`;
   } else if (pos === "Defans") {
-    container.innerHTML = `
-      <div class="col-md-6"><input type="number" id="p-tackles" class="form-control form-control-sm" placeholder="Top Çalma" /></div>
-      <div class="col-md-6"><input type="number" id="p-interceptions" class="form-control form-control-sm" placeholder="Pas Arası" /></div>
-    `;
+    html = `
+      <div class="col-md-4"><input type="number" id="p-goals" class="form-control form-control-sm" placeholder="Gol sayısı" /></div>
+      <div class="col-md-4"><input type="number" id="p-tackles" class="form-control form-control-sm" placeholder="Top Çalma" /></div>
+      <div class="col-md-4"><input type="number" id="p-interceptions" class="form-control form-control-sm" placeholder="Pas Arası" /></div>`;
   } else if (pos === "Kaleci") {
-    container.innerHTML = `
-      <div class="col-md-6"><input type="number" id="p-saves" class="form-control form-control-sm" placeholder="Kurtarış" /></div>
-      <div class="col-md-6"><input type="number" id="p-cleansheets" class="form-control form-control-sm" placeholder="Clean Sheet (Gol Yememe)" /></div>
-    `;
+    html = `
+      <div class="col-md-6"><input type="number" id="p-saves" class="form-control form-control-sm" placeholder="Kurtarış Sayısı" /></div>
+      <div class="col-md-6"><input type="number" id="p-cleansheets" class="form-control form-control-sm" placeholder="Clean Sheet Sayısı" /></div>`;
   }
+
+  container.innerHTML = html;
 }
 
 function editPlayer(id) {
-  // GÜNCELLEME: ID eşleşmesini string'e çevirip garantiye alıyoruz kanka
   const player = allPlayers.find((p) => p._id.toString() === id.toString());
 
   if (!player) {
-    console.error("Oyuncu bulunamadı! Gelen ID:", id);
+    console.error("Sporcu kaydı bulunamadı. ID:", id);
     return;
   }
 
-  // Verileri form alanlarına dolduruyoruz kanka
   document.getElementById("p-name").value = player.name;
   document.getElementById("p-position").value = player.position;
   document.getElementById("p-totalmatches").value = player.totalMatches || 0;
   document.getElementById("p-starts11").value = player.starts11 || 0;
 
-  // Takım selectbox'ını doldur kanka
   const teamSelect = document.getElementById("p-team");
   if (teamSelect) {
     teamSelect.value = player.team;
   }
 
-  // Mevkiye göre input alanlarını aç kanka
   onPositionChange(player.position);
 
-  // İstatistikleri doldurma aşaması
   if (player.position === "Forvet") {
     document.getElementById("p-goals").value = player.goals || 0;
     document.getElementById("p-assists").value = player.assists || 0;
     document.getElementById("p-xg").value = player.xG || 0;
+  } else if (player.position === "Kanat") {
+    document.getElementById("p-goals").value = player.goals || 0;
+    document.getElementById("p-assists").value = player.assists || 0;
+    document.getElementById("p-dribbles").value = player.dribbles || 0;
+    document.getElementById("p-crosses").value = player.crosses || 0;
   } else if (player.position === "Orta Saha") {
     document.getElementById("p-goals").value = player.goals || 0;
     document.getElementById("p-assists").value = player.assists || 0;
     document.getElementById("p-keypasses").value = player.keyPasses || 0;
     document.getElementById("p-passaccuracy").value = player.passAccuracy || 0;
+  } else if (player.position === "Bek") {
+    document.getElementById("p-assists").value = player.assists || 0;
+    document.getElementById("p-tackles").value = player.tackles || 0;
+    document.getElementById("p-crosses").value = player.crosses || 0;
   } else if (player.position === "Defans") {
+    document.getElementById("p-goals").value = player.goals || 0;
     document.getElementById("p-tackles").value = player.tackles || 0;
     document.getElementById("p-interceptions").value =
       player.interceptions || 0;
@@ -424,7 +462,6 @@ function editPlayer(id) {
     document.getElementById("p-cleansheets").value = player.cleanSheets || 0;
   }
 
-  // Düzenleme modunu aktif et ve butonu güncelle kanka
   editingPlayerId = id;
   const btn = document.querySelector("#admin-actions button");
   if (btn) {
@@ -432,7 +469,6 @@ function editPlayer(id) {
     btn.className = "btn btn-warning btn-sm w-100 fw-bold shadow-sm";
   }
 
-  // Sayfayı yukarıdaki forma pürüzsüzce kaydır ki admin düzenleme panelini görsün
   document
     .getElementById("admin-actions")
     .scrollIntoView({ behavior: "smooth" });
@@ -442,24 +478,41 @@ async function addPlayer() {
   const totalMatches = document.getElementById("p-totalmatches").value || 0;
   const starts11 = document.getElementById("p-starts11").value || 0;
   const name = document.getElementById("p-name").value.trim();
-  const team = document.getElementById("p-team").value.trim();
+  const team = document.getElementById("p-team").value;
   const position = document.getElementById("p-position").value;
 
-  if (!name || !team) return alert("Lütfen ad ve takım alanlarını doldurun!");
+  if (!name || !team)
+    return alert("Lütfen sporcu adı ve takım alanlarını eksiksiz doldurunuz.");
 
-  const playerData = { name, team, position, totalMatches, starts11 };
+  const playerData = {
+    name,
+    team,
+    position,
+    totalMatches,
+    starts11,
+  };
 
   if (position === "Forvet") {
     playerData.goals = document.getElementById("p-goals").value || 0;
     playerData.assists = document.getElementById("p-assists").value || 0;
     playerData.xG = document.getElementById("p-xg").value || 0;
+  } else if (position === "Kanat") {
+    playerData.goals = document.getElementById("p-goals").value || 0;
+    playerData.assists = document.getElementById("p-assists").value || 0;
+    playerData.dribbles = document.getElementById("p-dribbles").value || 0;
+    playerData.crosses = document.getElementById("p-crosses").value || 0;
   } else if (position === "Orta Saha") {
     playerData.goals = document.getElementById("p-goals").value || 0;
     playerData.assists = document.getElementById("p-assists").value || 0;
     playerData.keyPasses = document.getElementById("p-keypasses").value || 0;
     playerData.passAccuracy =
       document.getElementById("p-passaccuracy").value || 0;
+  } else if (position === "Bek") {
+    playerData.assists = document.getElementById("p-assists").value || 0;
+    playerData.tackles = document.getElementById("p-tackles").value || 0;
+    playerData.crosses = document.getElementById("p-crosses").value || 0;
   } else if (position === "Defans") {
+    playerData.goals = document.getElementById("p-goals").value || 0;
     playerData.tackles = document.getElementById("p-tackles").value || 0;
     playerData.interceptions =
       document.getElementById("p-interceptions").value || 0;
@@ -477,41 +530,90 @@ async function addPlayer() {
     Authorization: "Bearer " + currentToken,
   };
 
-  if (editingPlayerId) {
-    res = await fetch(`/api/players/${editingPlayerId}`, {
-      method: "PUT",
-      headers,
-      body: JSON.stringify(playerData),
-    });
-  } else {
-    res = await fetch("/api/players", {
-      method: "POST",
-      headers,
-      body: JSON.stringify(playerData),
-    });
-  }
+  try {
+    if (editingPlayerId) {
+      res = await fetch(`/api/players/${editingPlayerId}`, {
+        method: "PUT",
+        headers,
+        body: JSON.stringify(playerData),
+      });
+    } else {
+      res = await fetch("/api/players", {
+        method: "POST",
+        headers,
+        body: JSON.stringify(playerData),
+      });
+    }
 
-  if (res.ok) {
+    if (!res.ok) {
+      const errorData = await res.json();
+      alert(
+        errorData.error ||
+          "Bu işlemi gerçekleştirmek için yetkiniz bulunmamaktadır.",
+      );
+      return;
+    }
+
+    alert(
+      editingPlayerId
+        ? "Sporcu bilgileri başarıyla güncellenmiştir. 💾"
+        : "Sporcu kaydı sisteme başarıyla işlenmiştir. 📋",
+    );
+
     document.getElementById("p-name").value = "";
-    document.getElementById("p-team").value = "";
+    document.getElementById("p-totalmatches").value = "";
+    document.getElementById("p-starts11").value = "";
     editingPlayerId = null;
+
     const btn = document.querySelector("#admin-actions button");
-    btn.textContent = "Ekle";
-    btn.className = "btn btn-success btn-sm w-100";
+    if (btn) {
+      btn.textContent = "💾 Sistemi Güncelle";
+      btn.className = "btn btn-primary btn-sm w-100 fw-bold shadow-sm";
+    }
     onPositionChange();
     fetchPlayers();
+  } catch (err) {
+    console.error("Ağ hatası oluştu:", err);
+    alert(
+      "Sunucuyla bağlantı kurulamadı. Lütfen sistem yöneticinizle iletişime geçiniz.",
+    );
   }
 }
 
+// GÜNCELLEME: Silme fonksiyonuna Authorization token bilgisi kurumsal dille eklendi kanka
 async function deletePlayer(id) {
-  if (!confirm("Bu oyuncuyu silmek istediğine emin misin?")) return;
+  if (
+    !confirm(
+      "Seçilen sporcu kaydını sistemden tamamen silmek istediğinize emin misiniz? Bu işlem geri alınamaz.",
+    )
+  )
+    return;
+
   const currentToken =
     localStorage.getItem("token") || sessionStorage.getItem("token");
-  const res = await fetch(`/api/players/${id}`, {
-    method: "DELETE",
-    headers: { Authorization: "Bearer " + currentToken },
-  });
-  if (res.ok) fetchPlayers();
+
+  try {
+    const res = await fetch(`/api/players/${id}`, {
+      method: "DELETE",
+      headers: {
+        Authorization: "Bearer " + currentToken,
+      },
+    });
+
+    if (res.ok) {
+      alert("Sporcu kaydı sistemden başarıyla kaldırılmıştır.");
+      fetchPlayers();
+    } else {
+      const errorData = await res.json();
+      alert(
+        errorData.error ||
+          "Silme işlemi sırasında bir yetkilendirme hatası oluştu.",
+      );
+    }
+  } catch (err) {
+    console.error("Silme işlemi sırasında hata oluştu:", err);
+    alert("Sunucuyla bağlantı kurulamadı. Lütfen tekrar deneyiniz.");
+  }
 }
 
 function filterPlayers() {
@@ -526,8 +628,7 @@ function filterPlayers() {
   renderPlayerList(filtered);
 }
 
-// --- 6. GÜNCEL 2025-2026 PUAN DURUMU ---
-// YENİ: Veritabanındaki takımları canlı çekip sıralayan dinamik fonksiyon
+// --- 6. GÜNCEL PUAN DURUMU ---
 async function renderLeagueTable() {
   try {
     const res = await fetch("/api/players/teams");
@@ -535,11 +636,10 @@ async function renderLeagueTable() {
     const tbody = document.getElementById("league-table-body");
 
     if (teams.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="10" class="text-muted text-center py-3">Ligde henüz takım bulunmuyor.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="10" class="text-muted text-center py-3">Ligde henüz kayıtlı takım bulunmamaktadır.</td></tr>`;
       return;
     }
 
-    // Giriş yapan adam üst düzey admin mi kontrol et kanka
     const currentRole =
       localStorage.getItem("role") || sessionStorage.getItem("role");
     const isSuperOrCreator =
@@ -547,7 +647,6 @@ async function renderLeagueTable() {
 
     tbody.innerHTML = teams
       .map((t, index) => {
-        // Eğer Kurucu veya Süper Adminse takımı ligden düşürme butonu bas kanka
         const deleteButton = isSuperOrCreator
           ? `<button onclick="event.stopPropagation(); deleteTeamFromServer('${t._id}', '${t.name}')" class="btn btn-sm btn-link text-danger p-0 ms-2" style="text-decoration:none; font-weight:700;" title="Takımı Ligden Çıkar">❌</button>`
           : "";
@@ -556,7 +655,7 @@ async function renderLeagueTable() {
         <tr onclick="selectTeamForAnalysis('${t.name}')" style="cursor: pointer;" class="${selectedTeam === t.name ? "table-primary fw-bold" : ""}">
           <td class="ps-3 py-2 fw-bold">${index + 1}</td>
           <td class="text-primary fw-semibold d-flex justify-content-between align-items-center">
-            <span>🛡️ ${t.name} <span class="text-muted small" style="font-size:11px;">(Tıkla ve İncele)</span></span>
+            <span>🛡️ ${t.name} <span class="text-muted small" style="font-size:11px;">(Detaylar için tıklayınız)</span></span>
             ${deleteButton}
           </td>
           <td class="text-center">${t.o}</td>
@@ -572,7 +671,6 @@ async function renderLeagueTable() {
       })
       .join("");
 
-    // Futbolcu ekleme panelindeki selectbox'ı da besliyoruz kanka
     const playerTeamSelect = document.getElementById("p-team");
     if (playerTeamSelect && teams) {
       playerTeamSelect.innerHTML = teams
@@ -608,7 +706,7 @@ async function fetchPendingAdmins() {
     if (!listContainer) return;
 
     if (pendingUsers.length === 0) {
-      listContainer.innerHTML = `<div class="text-muted small p-2">Bekleyen adminlik başvurusu bulunmuyor.</div>`;
+      listContainer.innerHTML = `<div class="text-muted small p-2">Bekleyen yetkilendirme başvurusu bulunmamaktadır.</div>`;
       return;
     }
 
@@ -618,8 +716,8 @@ async function fetchPendingAdmins() {
       <div class="list-group-item d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center py-3">
         <div class="mb-2 mb-md-0">
           <strong class="text-dark">${u.username}</strong> <span class="text-secondary small">(${u.email})</span>
-          <div class="text-dark small mt-1"><strong>Talep Ettiği Takım:</strong> <span class="badge bg-primary px-2 py-1">${u.responsibleTeam || "Belirtilmedi"}</span></div>
-          <div class="text-muted small mt-1" style="font-style: italic;"><strong>Gerekçe:</strong> "${u.adminReason || "Belirtilmedi"}"</div>
+          <div class="text-dark small mt-1"><strong>Talep Edilen Kulüp:</strong> <span class="badge bg-primary px-2 py-1">${u.responsibleTeam || "Belirtilmedi"}</span></div>
+          <div class="text-muted small mt-1" style="font-style: italic;"><strong>Başvuru Gerekçesi:</strong> "${u.adminReason || "Belirtilmedi"}"</div>
         </div>
         
         <div class="d-flex align-items-center gap-2 mt-2 mt-md-0">
@@ -652,12 +750,12 @@ async function processAdminApproval(userId) {
       body: JSON.stringify({ targetRole }),
     });
     if (res.ok) {
-      alert("Admin yetkileri başarıyla tanımlandı! 👑");
+      alert("Yönetici yetkileri başarıyla tanımlanmıştır. 👑");
       fetchPendingAdmins();
       fetchActiveAdmins();
     } else {
       const data = await res.json();
-      alert(data.error || "İşlem başarısız.");
+      alert(data.error || "İşlem gerçekleştirilemedi.");
     }
   } catch (err) {
     console.error(err);
@@ -665,13 +763,13 @@ async function processAdminApproval(userId) {
 }
 
 async function rejectAdmin(userId) {
-  if (!confirm("Bu başvuruyu reddetmek istediğine emin misin?")) return;
+  if (!confirm("Bu başvuruyu reddetmek istediğinize emin misiniz?")) return;
   try {
     const res = await fetch(`/api/auth/reject-admin/${userId}`, {
       method: "PUT",
     });
     if (res.ok) {
-      alert("Başvuru reddedildi. ❌");
+      alert("Başvuru reddedilmiştir. ❌");
       fetchPendingAdmins();
       fetchActiveAdmins();
     }
@@ -697,7 +795,7 @@ function clearTeamFilter() {
 
   document.getElementById("player-list-container").innerHTML = `
     <div class="alert alert-info text-center mt-4 shadow-sm">
-      💡 Analiz detaylarını görmek için lütfen yukarıdaki puan durumundan bir takıma tıklayın.
+      💡 Detaylı performans analizlerini görüntülemek için lütfen yukarıdaki puan tablosundan bir takım seçiniz.
     </div>`;
 
   window.scrollTo({ top: 0, behavior: "smooth" });
@@ -712,7 +810,7 @@ async function fetchActiveAdmins() {
     if (!tbody) return;
 
     if (activeAdmins.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="4" class="text-muted text-center py-3">Sistemde henüz aktif bir admin bulunmuyor.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="4" class="text-muted text-center py-3">Sistemde aktif yönetici kaydı bulunmamaktadır.</td></tr>`;
       return;
     }
 
@@ -725,7 +823,7 @@ async function fetchActiveAdmins() {
 
         const teamDisplay = admin.responsibleTeam
           ? `<span class="fw-bold text-primary">${admin.responsibleTeam}</span>`
-          : `<span class="text-muted italic">Tüm Takımlar (Genel)</span>`;
+          : `<span class="text-muted italic">Tüm Takımlar (Genel Yönetim)</span>`;
 
         return `
         <tr>
@@ -738,10 +836,10 @@ async function fetchActiveAdmins() {
       })
       .join("");
   } catch (err) {
-    console.error("Aktif adminler listelenirken hata oluştu:", err);
+    console.error("Aktif yöneticiler listelenirken hata oluştu:", err);
   }
 }
-// YENİ: Formdan alınan yeni takım verisini veritabanına kaydeden fonksiyon
+
 async function addTeamToServer() {
   const name = document.getElementById("t-name").value.trim();
   const g = document.getElementById("t-g").value || 0;
@@ -750,7 +848,7 @@ async function addTeamToServer() {
   const ag = document.getElementById("t-ag").value || 0;
   const yg = document.getElementById("t-yg").value || 0;
 
-  if (!name) return alert("Lütfen en azından bir Takım Adı girin bro!");
+  if (!name) return alert("Lütfen takım adını boş bırakmayınız.");
 
   const currentToken =
     localStorage.getItem("token") || sessionStorage.getItem("token");
@@ -768,7 +866,6 @@ async function addTeamToServer() {
     const data = await res.json();
     if (res.ok) {
       alert(data.message);
-      // Formu temizle
       document.getElementById("t-name").value = "";
       document.getElementById("t-g").value = "";
       document.getElementById("t-b").value = "";
@@ -776,19 +873,19 @@ async function addTeamToServer() {
       document.getElementById("t-ag").value = "";
       document.getElementById("t-yg").value = "";
 
-      renderLeagueTable(); // Puan tablosunu canlı yenile kanka!
+      renderLeagueTable();
     } else {
       alert(data.error);
     }
   } catch (err) {
-    console.error("Takım eklenirken hata:", err);
+    console.error("Takım eklenirken hata oluştu:", err);
   }
 }
-// YENİ: Seçilen takımı veritabanından silen fonksiyon kanka
+
 async function deleteTeamFromServer(teamId, teamName) {
   if (
     !confirm(
-      `⚠️ DİKKAT: ${teamName} takımını ligden çıkarmak istediğine emin misin? Bu işlem geri alınamaz!`,
+      `⚠️ DİKKAT: ${teamName} takımını ligden çıkarmak istediğinize emin misiniz? Bu işlem geri alınamaz.`,
     )
   )
     return;
@@ -808,12 +905,11 @@ async function deleteTeamFromServer(teamId, teamName) {
     if (res.ok) {
       alert(data.message);
 
-      // Eğer o an silinen takımın oyuncularına bakıyorsak filtreyi temizle kanka
       if (selectedTeam === teamName) {
         clearTeamFilter();
       }
 
-      renderLeagueTable(); // Puan tablosunu canlı canlı güncelle kanka!
+      renderLeagueTable();
     } else {
       alert(data.error);
     }

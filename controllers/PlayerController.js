@@ -13,66 +13,147 @@ exports.getAllPlayers = async (req, res) => {
 // 2. Yeni Futbolcu Ekle (CREATE) - Sadece Admin/Kurucu
 exports.createPlayer = async (req, res) => {
   try {
-    const { name, team, position, totalMatches, starts11 } = req.body;
-    const userRole = req.user.role;
-    const userTeam = req.user.responsibleTeam;
-
-    if (userRole === "Admin" && userTeam.toLowerCase() !== team.toLowerCase()) {
-      return res.status(403).json({
-        error: `Yetki Reddedildi! Siz sadece ${userTeam} takımını yönetebilirsiniz.`,
+    if (!req.user) {
+      return res.status(401).json({
+        error: "Oturum doğrulaması başarısız. Lütfen tekrar giriş yapınız.",
       });
     }
+    const { name, team, position, totalMatches, starts11, dribbles, crosses } =
+      req.body;
+    const userRole = req.user.role; // JWT token'dan çözülen rol kanka
+    const userTeam = req.user.responsibleTeam; // Adminin sorumlu olduğu gerçek takım
 
-    // Yeni oyuncuyu yeni maç alanlarıyla birlikte veritabanına kaydet kanka
+    // KRİTİK GÜVENLİK DUVARI:
+    // 1. Kurucu Admin ve Süper Admin her takıma ekleme yapabilir, geçiş serbest.
+    // 2. Eğer rol "Admin" (Düz Mod) ise, eklemeye çalıştığı takım ile sorumlu olduğu takım BİREBİR uyuşmak zorunda kanka!
+    if (userRole === "Admin") {
+      if (
+        !userTeam ||
+        userTeam.toLowerCase().trim() !== team.toLowerCase().trim()
+      ) {
+        return res.status(403).json({
+          error: `Yetki Reddedildi! Siz sadece (${userTeam}) takımına oyuncu ekleyebilirsiniz. Başka takımların verisini değiştiremezsiniz! ❌`,
+        });
+      }
+    }
+
+    // Doğrulama başarılıysa oyuncuyu veritabanına jilet gibi kaydet kanka
     const newPlayer = new Player({
       name,
-      team,
+      team, // Selectbox'tan seçilen takım
       position,
       totalMatches: parseInt(totalMatches) || 0,
       starts11: parseInt(starts11) || 0,
-      ...req.body, // Geri kalan gol, asist vb. alanlar otomatik gelsin kanka
+      dribbles: parseInt(dribbles) || 0,
+      crosses: parseInt(crosses) || 0,
+      goals: parseInt(req.body.goals) || 0,
+      assists: parseInt(req.body.assists) || 0,
+      xG: parseFloat(req.body.xG) || 0,
+      keyPasses: parseInt(req.body.keyPasses) || 0,
+      passAccuracy: parseFloat(req.body.passAccuracy) || 0,
+      tackles: parseInt(req.body.tackles) || 0,
+      interceptions: parseInt(req.body.interceptions) || 0,
+      saves: parseInt(req.body.saves) || 0,
+      cleanSheets: parseInt(req.body.cleanSheets) || 0,
     });
 
     await newPlayer.save();
-    res.status(201).json(newPlayer);
+    res
+      .status(201)
+      .json({ message: "Oyuncu başarıyla eklendi! 📋", player: newPlayer });
   } catch (err) {
     console.error("Oyuncu ekleme hatası backend:", err);
-    res.status(400).json({ error: "Ekleme başarısız. Verileri kontrol et." });
+    res
+      .status(400)
+      .json({ error: "Ekleme başarısız. Bunun için yetkiniz yok." });
   }
 };
 
 exports.updatePlayer = async (req, res) => {
   try {
+    const { id } = req.params; // Güncellenecek oyuncunun ID'si
+    const { team, userRole, userTeam } = req.body; // Gelen veriler
+
+    const currentRole = req.user.role;
+    const currentResponsibleTeam = req.user.responsibleTeam;
+
+    // RESMİ YETKİ KONTROLÜ: Takım admini başka takımın oyuncusunu güncelleyemez
+    if (currentRole === "Admin") {
+      if (
+        !currentResponsibleTeam ||
+        currentResponsibleTeam.toLowerCase().trim() !==
+          req.body.team.toLowerCase().trim()
+      ) {
+        return res.status(403).json({
+          error: `Erişim Engellendi! Yalnızca sorumlu olduğunuz (${currentResponsibleTeam}) kulübünün sporcu bilgilerini güncelleyebilirsiniz.`,
+        });
+      }
+    }
+
+    // Güncelleme işlemini veritabanına yansıt bro
     const updatedPlayer = await Player.findByIdAndUpdate(
-      req.params.id,
-      req.body,
-      { new: true },
+      id,
+      { $set: req.body },
+      { new: true, runValidators: true },
     );
-    res.status(200).json(updatedPlayer);
+
+    if (!updatedPlayer) {
+      return res
+        .status(404)
+        .json({ error: "Güncellenmek istenen oyuncu sistemde bulunamadı." });
+    }
+
+    res.status(200).json({
+      message: "Oyuncu bilgileri başarıyla güncellendi.",
+      player: updatedPlayer,
+    });
   } catch (err) {
-    res.status(400).json({ error: "Güncelleme başarısız." });
+    console.error("Oyuncu güncelleme hatası backend:", err);
+    res.status(400).json({
+      error:
+        "İşlem başarısız. Lütfen girilen verilerin doğruluğunu kontrol ediniz.",
+    });
   }
 };
 
+// Üst üste binen async kelimesini tek ve temiz hale getirdik kanka
 exports.deletePlayer = async (req, res) => {
   try {
-    const player = await Player.findById(req.params.id);
-    if (!player) return res.status(404).json({ error: "Oyuncu bulunamadı" });
+    const { id } = req.params;
+    const userRole = req.user.role; // JWT'den gelen rol
+    const userTeam = req.user.responsibleTeam; // Adminin sorumlu olduğu takım
 
-    const userRole = req.user.role;
-    const userTeam = req.user.responsibleTeam;
-
-    // Admin silmeye çalışıyorsa, oyuncunun takımı ile adminin takımı uyuşmalı
-    if (
-      userRole === "Admin" &&
-      userTeam.toLowerCase() !== player.team.toLowerCase()
-    ) {
-      return res.status(403).json({
-        error: `Yetki Reddedildi! Sadece ${userTeam} oyuncularını silebilirsiniz.`,
-      });
+    // 1. Silinmek istenen oyuncuyu veritabanında bulalım
+    const player = await Player.findById(id);
+    if (!player) {
+      return res
+        .status(404)
+        .json({ error: "Silinmek istenen sporcu kaydı sistemde bulunamadı." });
     }
+
+    // 2. RESMİ YETKİ KONTROLÜ (GÜVENLİK DUVARI):
+    if (userRole === "Admin") {
+      if (
+        !userTeam ||
+        userTeam.toLowerCase().trim() !== player.team.toLowerCase().trim()
+      ) {
+        return res.status(403).json({
+          error: `Erişim Engellendi! Yalnızca sorumlu olduğunuz (${userTeam}) kulübünün sporcu kayıtlarını silebilirsiniz.`,
+        });
+      }
+    }
+
+    // 3. Yetki kontrolü başarılıysa oyuncuyu tamamen uçur kanka
+    await Player.findByIdAndDelete(id);
+
+    res
+      .status(200)
+      .json({ message: "Sporcu kaydı sistemden başarıyla kaldırılmıştır." });
   } catch (err) {
-    res.status(400).json({ error: "Silme işlemi başarısız." });
+    console.error("Oyuncu silme hatası backend:", err);
+    res
+      .status(400)
+      .json({ error: "Sistem hatası. Silme işlemi gerçekleştirilemedi." });
   }
 };
 // VERİTABANINDAKİ BENZERSİZ TAKIMLARI GETİR

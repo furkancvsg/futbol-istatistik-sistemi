@@ -380,40 +380,59 @@
           <h5 class="fw-bold mb-3 text-primary">
             ⚽ Futbolcu Veri Girişi / Güncelleme Paneli
           </h5>
-            <div class="row g-2 mb-3">
+          <div class="row g-2 mb-3">
             <div class="col-md-3">
-              <input type="text" id="p-name" class="form-control form-control-sm" placeholder="Oyuncu Adı Soyadı" />
+              <input
+                type="text"
+                id="p-name"
+                class="form-control form-control-sm"
+                placeholder="Oyuncu Adı Soyadı"
+              />
             </div>
             <div class="col-md-2">
               <select id="p-team" class="form-select form-select-sm"></select>
             </div>
             <div class="col-md-2">
-              <input type="number" id="p-totalmatches" class="form-control form-control-sm" placeholder="Toplam Maç" title="Toplam Oynadığı Maç Sayısı" />
+              <input
+                type="number"
+                id="p-totalmatches"
+                class="form-control form-control-sm"
+                placeholder="Toplam Maç"
+                title="Toplam Oynadığı Maç Sayısı"
+              />
             </div>
             <div class="col-md-2">
-              <input type="number" id="p-starts11" class="form-control form-control-sm" placeholder="11 Başlama" title="İlk 11 Başladığı Maç Sayısı" />
+              <input
+                type="number"
+                id="p-starts11"
+                class="form-control form-control-sm"
+                placeholder="11 Başlama"
+                title="İlk 11 Başladığı Maç Sayısı"
+              />
             </div>
             <div class="col-md-1">
-              <select id="p-position" class="form-select form-select-sm" onchange="onPositionChange()">
+              <select
+                id="p-position"
+                class="form-select form-select-sm"
+                onchange="onPositionChange()"
+              >
                 <option value="Forvet">Forvet</option>
+                <option value="Kanat">Kanat</option>
                 <option value="Orta Saha">Orta Saha</option>
+                <option value="Bek">Bek</option>
                 <option value="Defans">Defans</option>
                 <option value="Kaleci">Kaleci</option>
               </select>
             </div>
-            <div class="col-md-2">
-              <button onclick="addPlayer()" class="btn btn-primary btn-sm w-100 fw-bold shadow-sm">💾 Sistemi Güncelle</button>
+            <div class="col-md-2" id="admin-actions">
+              <button
+                onclick="addPlayer()"
+                class="btn btn-primary btn-sm w-100 fw-bold shadow-sm"
+              >
+                💾 Sistemi Güncelle
+              </button>
             </div>
           </div>
-              <div class="col-md-3">
-                <button
-                  onclick="addPlayer()"
-                  class="btn btn-primary btn-sm w-100 fw-bold shadow-sm"
-                >
-                  💾 Sistemi Güncelle
-                </button>
-              </div>
-            </div>
 
           <div
             id="stats-inputs-container"
