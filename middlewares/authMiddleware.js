@@ -1,7 +1,6 @@
 const jwt = require("jsonwebtoken");
 
 module.exports = (req, res, next) => {
-  // Gelen isteğin başlığındaki (header) token'ı yakala kanka
   const authHeader = req.header("Authorization");
 
   if (!authHeader) {
@@ -10,7 +9,6 @@ module.exports = (req, res, next) => {
       .json({ error: "Yetkilendirme reddedildi. Token bulunamadı!" });
   }
 
-  // 'Bearer <token>' yapısındaki token kısmını cımbızla çekiyoruz
   const token = authHeader.split(" ")[1];
 
   if (!token) {
@@ -18,14 +16,11 @@ module.exports = (req, res, next) => {
   }
 
   try {
-    // Giriş yaparken AuthController'a yazdığın o gizli anahtarla token'ı çöz kanka
     const decoded = jwt.verify(token, "futbol_istatistik_gizli_anahtar_jwt");
-
-    // Çözülen kullanıcı bilgilerini (id, role, responsibleTeam) isteğe göm
-    req.user = decoded;
-
-    next(); // Her şey yolunda, rotadaki bir sonraki fonksiyona geçebilirsin kanka!
+    req.user = decoded; // İçinde id, role ve responsibleTeam var kanka
+    next();
   } catch (err) {
-    res.status(401).json({ error: "Geçersiz veya süresi dolmuş token!" });
+    console.error("Middleware Token Hatası:", err);
+    res.status(401).json({ error: "Geçersiz veya süresi dolmuş oturum!" });
   }
 };
