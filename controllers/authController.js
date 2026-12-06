@@ -2,21 +2,12 @@ const User = require("../models/User");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 
-function backendTemizleMetin(metin) {
-  if (!metin) return "";
-  return metin
-    .toString()
-    .trim()
-    .toLowerCase()
-    .replace(/ğ/g, "g")
-    .replace(/ü/g, "u")
-    .replace(/ş/g, "s")
-    .replace(/ı/g, "i")
-    .replace(/ö/g, "o")
-    .replace(/ç/g, "c")
-    .replace(/İ/g, "i")
-    .replace(/[^a-z0-9]/g, "");
-}
+const { getJwtSecret } = require("../config/jwt");
+const { normalizeTeam } = require("../utils/takim");
+
+// Kurucu Admin'in bir başvuruyu onaylarken verebileceği roller
+const APPROVABLE_ROLES = ["Admin", "Süper Admin"];
+
 // 1. HEM YENİ KAYITLARI ALAN HEM DE PANEL BAŞVURULARINI KİLİTLEYEN KURSUN GEÇİRMEZ SÜRÜM
 exports.register = async (req, res) => {
   try {
@@ -31,35 +22,10 @@ exports.register = async (req, res) => {
     // 2. E-posta kontrolü (Önce veritabanında bu e-posta var mı diye bakıyoruz kanka)
     let userByEmail = await User.findOne({ email });
 
-    // Eğer bu e-posta adresiyle bir kullanıcı ZATEN VARSA (Yani panelden istek atan mevcut kullanıcıysa):
+    // Bu e-posta zaten kayıtlıysa reddet. (Önceden e-postayı bilen herkes, şifre
+    // sormadan başkasının hesabı adına yöneticilik başvurusu yapabiliyordu.
+    // Giriş yapmış kullanıcılar başvuruyu /send-panel-request üzerinden yapar.)
     if (userByEmail) {
-      if (requestAdmin) {
-        // Zaten aktif adminse engelle kanka
-        if (userByEmail.role === "Admin") {
-          return res.status(400).json({
-            error:
-              "Zaten aktif bir yöneticiliğiniz var bro! İki takımı birden yönetemezsin.",
-          });
-        }
-
-        // Zaten onay bekleyen isteği varsa engelle kanka
-        if (userByEmail.adminRequested) {
-          return res.status(400).json({
-            error: `Zaten onay bekleyen bir (${userByEmail.responsibleTeam}) başvurunuz var kanka! Kurucu Admin onu onaylamadan başka takıma istek atamazsın.`,
-          });
-        }
-
-        // Eğer bekleyen isteği yoksa mevcut hesabını güncelle bro:
-        userByEmail.adminRequested = true;
-        userByEmail.adminReason = adminReason;
-        userByEmail.responsibleTeam = requestedTeam;
-        await userByEmail.save();
-        return res.status(200).json({
-          message:
-            "Yöneticilik başvurunuz Kurucu Admin onay listesine başarıyla gönderildi! 👑",
-        });
-      }
-
       return res
         .status(400)
         .json({ error: "Bu e-posta adresi zaten kayıtlı!" });
@@ -67,7 +33,7 @@ exports.register = async (req, res) => {
 
     // 3. Kullanıcı adı kontrolü (Yeni kayıt olan adamın ismi sistemde başkasıyla çakışmasın)
     let userByName = await User.findOne({ username: name });
-    if (userByName && !requestAdmin) {
+    if (userByName) {
       return res
         .status(400)
         .json({ error: "Bu kullanıcı adı sistemde zaten alınmış bro!" });
@@ -129,7 +95,7 @@ exports.login = async (req, res) => {
         username: user.username,
         responsibleTeam: user.responsibleTeam,
       },
-      "futbol_istatistik_gizli_anahtar_jwt",
+      getJwtSecret(),
       { expiresIn: "1d" },
     );
 
@@ -165,8 +131,20 @@ exports.approveAdmin = async (req, res) => {
     const { userId } = req.params;
     const targetRole = req.body.targetRole || "Admin";
 
+    if (!APPROVABLE_ROLES.includes(targetRole)) {
+      return res.status(400).json({
+        error: "Geçersiz rol! Sadece Takım Admini veya Süper Admin verilebilir.",
+      });
+    }
+
     const user = await User.findById(userId);
     if (!user) return res.status(404).json({ error: "Kullanıcı bulunamadı!" });
+
+    if (!user.adminRequested || user.role !== "Kullanıcı") {
+      return res
+        .status(400)
+        .json({ error: "Bu kullanıcının bekleyen bir başvurusu yok." });
+    }
 
     user.role = targetRole;
 
@@ -174,7 +152,7 @@ exports.approveAdmin = async (req, res) => {
       user.responsibleTeam = "";
     } else if (targetRole === "Admin") {
       user.responsibleTeam = user.responsibleTeam
-        ? backendTemizleMetin(user.responsibleTeam)
+        ? normalizeTeam(user.responsibleTeam)
         : "Belirtilmedi";
     }
     user.adminApproved = true;
@@ -200,7 +178,9 @@ exports.rejectAdmin = async (req, res) => {
     const { userId } = req.params;
 
     const user = await User.findById(userId);
-    if (!user) return res.status(404).json({ error: "Kullanıcı bulunamadı!" });
+    if (!user || !user.adminRequested) {
+      return res.status(404).json({ error: "Bekleyen başvuru bulunamadı!" });
+    }
 
     // Adamın düz kullanıcı hesabını silmek yerine sadece başvurusunu sıfırlıyoruz bro
     user.adminRequested = false;
@@ -239,7 +219,9 @@ exports.updateAdminTeam = async (req, res) => {
     // 1. Önce güncellenecek kullanıcıyı veritabanından çekiyoruz kanka
     const user = await User.findById(userId);
 
-    if (!user) {
+    // Sadece aktif Takım Admini / Süper Admin hesapları düzenlenebilir
+    // (Kurucu Admin'in ya da normal kullanıcıların rolü buradan değiştirilemez).
+    if (!user || !["Admin", "Süper Admin"].includes(user.role)) {
       return res
         .status(404)
         .json({ error: "Güncellenmek istenen yönetici kaydı bulunamadı." });
@@ -283,8 +265,10 @@ exports.removeAdmin = async (req, res) => {
     const { userId } = req.params;
 
     const user = await User.findById(userId);
-    if (!user)
+    // Sadece Takım Admini / Süper Admin yetkisi kaldırılabilir, Kurucu Admin'inki değil.
+    if (!user || !["Admin", "Süper Admin"].includes(user.role)) {
       return res.status(404).json({ error: "Yönetici kaydı bulunamadı." });
+    }
 
     // Yetki iptalinde adamı komple silmek yerine rolünü tekrar Kullanıcı yapıyoruz kanka
     user.role = "Kullanıcı";
@@ -314,7 +298,7 @@ exports.sendPanelRequest = async (req, res) => {
     if (!user) return res.status(404).json({ error: "Kullanıcı bulunamadı!" });
 
     // 1. Zaten Adminse engelle
-    if (user.role === "Admin") {
+    if (user.role !== "Kullanıcı") {
       return res
         .status(400)
         .json({ error: "Zaten aktif bir yöneticiliğiniz var bro!" });
@@ -341,5 +325,21 @@ exports.sendPanelRequest = async (req, res) => {
   } catch (error) {
     console.error("Panel Başvuru Hatası:", error);
     return res.status(500).json({ error: "Sistem hatası oluştu bro." });
+  }
+};
+
+// 10. GİRİŞ YAPMIŞ KULLANICININ KENDİ BİLGİLERİ
+// Frontend, tüm admin listesini çekmek yerine kendi rolünü, takımını ve
+// bekleyen başvurusu olup olmadığını buradan öğrenir.
+exports.getMe = async (req, res) => {
+  try {
+    const user = await User.findById(req.user.id).select(
+      "username email role responsibleTeam adminRequested",
+    );
+    if (!user) return res.status(404).json({ error: "Kullanıcı bulunamadı!" });
+    res.status(200).json(user);
+  } catch (error) {
+    console.error("Profil getirme hatası:", error);
+    res.status(500).json({ error: "Kullanıcı bilgileri alınamadı." });
   }
 };

@@ -1,3 +1,27 @@
+// Kullanıcıdan gelen metni HTML'e basmadan önce kaçışlar (XSS koruması)
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+// Korunan API isteklerine eklenecek Authorization başlığı
+function authHeaders(extra = {}) {
+  const token =
+    localStorage.getItem("token") || sessionStorage.getItem("token");
+  return { ...extra, Authorization: "Bearer " + token };
+}
+
+// Giriş yapmış kullanıcının güncel bilgileri (rol, takım, bekleyen başvuru)
+async function fetchMe() {
+  const res = await fetch("/api/auth/me", { headers: authHeaders() });
+  if (!res.ok) return null;
+  return res.json();
+}
+
 let allPlayers = [];
 let editingPlayerId = null;
 let selectedTeam = null;
@@ -93,23 +117,16 @@ async function showDashboard() {
     localStorage.getItem("token") || sessionStorage.getItem("token");
   const currentRole =
     localStorage.getItem("role") || sessionStorage.getItem("role");
-  const currentUsername = localStorage.getItem("username") || "";
 
-  if (currentToken && currentRole === "Admin" && currentUsername !== "") {
+  if (currentToken && currentRole === "Admin") {
     try {
-      const resAdmins = await fetch("/api/auth/active-admins");
-      if (resAdmins.ok) {
-        const activeAdmins = await resAdmins.json();
-        const me = activeAdmins.find(
-          (admin) => admin.username === currentUsername,
-        );
-
-        if (me && me.responsibleTeam) {
-          if (localStorage.getItem("token")) {
-            localStorage.setItem("responsibleTeam", me.responsibleTeam);
-          } else {
-            sessionStorage.setItem("responsibleTeam", me.responsibleTeam);
-          }
+      // Kurucu Admin takımı değiştirmiş olabilir: güncel takımı sunucudan al
+      const me = await fetchMe();
+      if (me && me.responsibleTeam) {
+        if (localStorage.getItem("token")) {
+          localStorage.setItem("responsibleTeam", me.responsibleTeam);
+        } else {
+          sessionStorage.setItem("responsibleTeam", me.responsibleTeam);
         }
       }
     } catch (err) {
@@ -204,11 +221,9 @@ async function checkMyRequestStatus() {
   if (!badgeContainer) return;
 
   try {
-    const res = await fetch("/api/auth/pending-admins");
-    if (res.ok) {
-      const pendingList = await res.json();
-      const myUsername = localStorage.getItem("username") || "";
-      const hasPending = pendingList.some((u) => u.username === myUsername);
+    const me = await fetchMe();
+    if (me) {
+      const hasPending = me.adminRequested === true;
 
       if (hasPending) {
         badgeContainer.innerHTML = `<span class="badge bg-warning text-dark p-2 shadow-sm">⏳ Başvurunuz Onay Bekliyor...</span>`;
@@ -1173,7 +1188,7 @@ function clearTeamFilter() {
 
 async function fetchPendingAdmins() {
   try {
-    const res = await fetch("/api/auth/pending-admins");
+    const res = await fetch("/api/auth/pending-admins", { headers: authHeaders() });
     const pendingUsers = await res.json();
     const listContainer = document.getElementById("pending-admins-list");
 
@@ -1189,9 +1204,9 @@ async function fetchPendingAdmins() {
         (u) => `
       <div class="list-group-item d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center py-3">
         <div class="mb-2 mb-md-0">
-          <strong class="text-dark">${u.username}</strong> <span class="text-secondary small">(${u.email})</span>
-          <div class="text-dark small mt-1"><strong>Talep Edilen Kulüp:</strong> <span class="badge bg-primary px-2 py-1">${u.responsibleTeam || "Belirtilmedi"}</span></div>
-          <div class="text-muted small mt-1" style="font-style: italic;"><strong>Başvuru Gerekçesi:</strong> "${u.adminReason || "Belirtilmedi"}"</div>
+          <strong class="text-dark">${escapeHtml(u.username)}</strong> <span class="text-secondary small">(${escapeHtml(u.email)})</span>
+          <div class="text-dark small mt-1"><strong>Talep Edilen Kulüp:</strong> <span class="badge bg-primary px-2 py-1">${escapeHtml(u.responsibleTeam || "Belirtilmedi")}</span></div>
+          <div class="text-muted small mt-1" style="font-style: italic;"><strong>Başvuru Gerekçesi:</strong> "${escapeHtml(u.adminReason || "Belirtilmedi")}"</div>
         </div>
         
         <div class="d-flex align-items-center gap-2 mt-2 mt-md-0">
@@ -1215,7 +1230,7 @@ async function fetchPendingAdmins() {
 
 async function fetchActiveAdmins() {
   try {
-    const res = await fetch("/api/auth/active-admins");
+    const res = await fetch("/api/auth/active-admins", { headers: authHeaders() });
     const activeAdmins = await res.json();
     const tbody = document.getElementById("active-admins-list-body");
 
@@ -1233,13 +1248,13 @@ async function fetchActiveAdmins() {
             : `<span class="badge bg-info text-dark">Takım Admini</span>`;
         return `
         <tr>
-          <td class="ps-3 py-2 fw-bold text-dark">${admin.username}</td>
-          <td class="text-secondary">${admin.email}</td>
+          <td class="ps-3 py-2 fw-bold text-dark">${escapeHtml(admin.username)}</td>
+          <td class="text-secondary">${escapeHtml(admin.email)}</td>
           <td>${roleBadge}</td>
-          <td class="fw-bold text-primary">${admin.responsibleTeam || '<span class="text-muted italic">Tüm Takımlar (Genel)</span>'}</td>
+          <td class="fw-bold text-primary">${escapeHtml(admin.responsibleTeam) || '<span class="text-muted italic">Tüm Takımlar (Genel)</span>'}</td>
           <td class="pe-3 text-end">
-            <button onclick="changeAdminTeam('${admin._id}', '${admin.responsibleTeam || ""}')" class="btn btn-sm btn-outline-warning fw-bold me-1" style="font-size:11px;">⚽ Kulüp Değiştir</button>
-            <button onclick="removeAdminFromServer('${admin._id}', '${admin.username}')" class="btn btn-sm btn-outline-danger fw-bold" style="font-size:11px;">❌ Yetki İptal</button>
+            <button data-team="${escapeHtml(admin.responsibleTeam)}" onclick="changeAdminTeam('${admin._id}', this.dataset.team)" class="btn btn-sm btn-outline-warning fw-bold me-1" style="font-size:11px;">⚽ Kulüp Değiştir</button>
+            <button data-username="${escapeHtml(admin.username)}" onclick="removeAdminFromServer('${admin._id}', this.dataset.username)" class="btn btn-sm btn-outline-danger fw-bold" style="font-size:11px;">❌ Yetki İptal</button>
           </td>
         </tr>`;
       })
@@ -1327,7 +1342,7 @@ async function changeAdminTeam(userId, currentTeam) {
       ).value;
       const res = await fetch(`/api/auth/update-admin-team/${userId}`, {
         method: "PUT",
-        headers: { "Content-Type": "application/json" },
+        headers: authHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({ newTeam: selectedValue }),
       });
 
@@ -1355,6 +1370,7 @@ async function removeAdminFromServer(userId, username) {
   try {
     const res = await fetch(`/api/auth/remove-admin/${userId}`, {
       method: "DELETE",
+      headers: authHeaders(),
     });
     if (res.ok) {
       alert(
@@ -1372,7 +1388,7 @@ async function processAdminApproval(userId) {
   try {
     const res = await fetch(`/api/auth/approve-admin/${userId}`, {
       method: "PUT",
-      headers: { "Content-Type": "application/json" },
+      headers: authHeaders({ "Content-Type": "application/json" }),
       body: JSON.stringify({ targetRole }),
     });
     if (res.ok) {
@@ -1392,6 +1408,7 @@ async function rejectAdmin(userId) {
   try {
     const res = await fetch(`/api/auth/reject-admin/${userId}`, {
       method: "PUT",
+      headers: authHeaders(),
     });
     if (res.ok) {
       alert("Başvuru reddedilmiştir. ❌");

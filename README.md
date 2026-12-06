@@ -1,0 +1,102 @@
+# Futbolcu Performans Takip ve Scout Yönetim Sistemi
+
+Süper Lig takımlarının puan durumunu ve oyuncuların mevkiye özel istatistiklerini takip eden, rol bazlı yetkilendirmeye sahip bir web uygulaması. Backend Node.js/Express ile yazılmış bir REST API, veriler MongoDB'de tutuluyor.
+
+<!-- Ekran görüntüleri: docs/ klasörüne ekleyip aşağıdaki satırları açın -->
+<!-- ![Puan tablosu](docs/puan-tablosu.png) -->
+<!-- ![Oyuncu istatistikleri](docs/oyuncu-istatistikleri.png) -->
+<!-- ![Kurucu Admin paneli](docs/admin-paneli.png) -->
+
+## Özellikler
+
+- **Kayıt ve giriş:** Şifreler bcrypt ile hashlenir, oturum JWT ile yönetilir.
+- **4 rollü yetkilendirme:** Tüm kontroller sunucu tarafında, middleware ve controller katmanında yapılır.
+- **Admin başvuru akışı:** Kullanıcı kayıt olurken ya da giriş yaptıktan sonra panelden takım ve gerekçe belirterek adminlik ister; Kurucu Admin başvuruyu Takım Admini ya da Süper Admin olarak onaylar veya reddeder.
+- **Yönetici yönetimi:** Kurucu Admin, adminlerin sorumlu olduğu takımı değiştirebilir veya yetkilerini kaldırabilir. Rol her istekte veritabanından okunduğu için değişiklik anında geçerli olur.
+- **Mevkiye özel istatistikler:** Kaleci (kurtarış, gol yememe), defans ve bek (top kapma, pas arası), orta saha ve kanat (kilit pas, pas isabeti, orta, çalım), forvet (gol, asist, xG).
+- **Puan tablosu:** Takımlar puan ve averaja göre sıralanır; bir takıma tıklayınca oyuncuları listelenir, filtrelenir ve sıralanır.
+- **API dokümantasyonu:** Swagger UI (`/api-docs`).
+- **Testler:** Jest ve mock nesnelerle controller ve middleware testleri.
+
+## Roller
+
+| Rol | Yetkiler |
+| --- | --- |
+| Kurucu Admin | Admin başvurularını onaylar/reddeder, adminlerin takımını değiştirir veya yetkisini kaldırır, her takımda tüm işlemleri yapar |
+| Süper Admin | Takım ekler/siler, tüm takımların oyuncularını yönetir |
+| Takım Admini | Yalnızca sorumlu olduğu takımın oyuncularını ekler, günceller, siler |
+| Kullanıcı | İstatistikleri görüntüler, yöneticilik başvurusu yapar |
+
+## Teknolojiler
+
+**Backend:** Node.js, Express, MongoDB, Mongoose, JWT, bcrypt, Swagger
+**Frontend:** JavaScript, HTML5, CSS3, Bootstrap
+**Test:** Jest, node-mocks-http
+
+## Kurulum
+
+```bash
+git clone https://github.com/furkancvsg/futbol-istatistik-sistemi.git
+cd futbol-istatistik-sistemi
+npm install
+cp .env.example .env   # ardından .env içindeki değerleri doldurun
+npm start
+```
+
+Uygulama `http://localhost:3000`, API dokümantasyonu `http://localhost:3000/api-docs` adresinde açılır.
+
+**Ortam değişkenleri** (`.env`):
+
+| Değişken | Açıklama |
+| --- | --- |
+| `MONGO_URI` | MongoDB bağlantı adresi (ör. MongoDB Atlas). Boş bırakılırsa yerel MongoDB kullanılır |
+| `JWT_SECRET` | Token imzalamak için uzun, rastgele bir anahtar |
+| `PORT` | Sunucu portu (varsayılan 3000) |
+
+**İlk Kurucu Admin:** Güvenlik nedeniyle kayıt formundan Kurucu Admin olunamaz. Normal bir hesapla kayıt olduktan sonra MongoDB'de o kullanıcının `role` alanını `"Kurucu Admin"` yapın.
+
+## Testler
+
+```bash
+npm test
+```
+
+## API
+
+| Metot | Endpoint | Yetki |
+| --- | --- | --- |
+| POST | `/api/auth/register` | Herkes |
+| POST | `/api/auth/login` | Herkes |
+| GET | `/api/auth/me` | Giriş yapmış kullanıcı |
+| POST | `/api/auth/send-panel-request` | Giriş yapmış kullanıcı |
+| GET | `/api/auth/pending-admins` | Kurucu Admin |
+| PUT | `/api/auth/approve-admin/:userId` | Kurucu Admin |
+| PUT | `/api/auth/reject-admin/:userId` | Kurucu Admin |
+| GET | `/api/auth/active-admins` | Kurucu Admin |
+| PUT | `/api/auth/update-admin-team/:userId` | Kurucu Admin |
+| DELETE | `/api/auth/remove-admin/:userId` | Kurucu Admin |
+| GET | `/api/players` | Herkes |
+| POST | `/api/players` | Takım Admini, Süper Admin, Kurucu Admin |
+| PUT | `/api/players/:id` | Takım Admini, Süper Admin, Kurucu Admin |
+| DELETE | `/api/players/:id` | Takım Admini, Süper Admin, Kurucu Admin |
+| GET | `/api/players/teams` | Herkes |
+| POST | `/api/players/teams` | Süper Admin, Kurucu Admin |
+| DELETE | `/api/players/teams/:teamId` | Süper Admin, Kurucu Admin |
+
+## Proje yapısı
+
+```
+app.js              Sunucu, Swagger ve MongoDB bağlantısı
+config/             JWT ayarları
+utils/              Ortak yardımcılar (takım ismi karşılaştırma)
+controllers/        İş mantığı (auth, oyuncu, takım)
+middlewares/        authMiddleware (JWT doğrulama), requireRole (rol kontrolü)
+models/             Mongoose şemaları (User, Player, Team)
+routes/             API rotaları
+public/             Frontend (HTML, CSS, JavaScript)
+tests/              Jest testleri
+```
+
+## Geliştirici
+
+Furkan Çavuşoğlu · [GitHub](https://github.com/furkancvsg) · [LinkedIn](https://www.linkedin.com/in/furkan-%C3%A7avu%C5%9Fo%C4%9Flu-b972112bb/)

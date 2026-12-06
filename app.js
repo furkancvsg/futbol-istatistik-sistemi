@@ -1,4 +1,10 @@
 require("dotenv").config();
+
+// Gerekli ortam değişkenleri yoksa sunucu hiç başlamasın (bkz. .env.example)
+if (!process.env.JWT_SECRET) {
+  console.error("JWT_SECRET tanımlı değil. .env dosyanızı kontrol edin.");
+  process.exit(1);
+}
 const express = require("express");
 const mongoose = require("mongoose");
 const path = require("path");

@@ -1,4 +1,5 @@
 const Player = require("../models/Player");
+const { isSameTeam } = require("../utils/takim");
 
 // 1. Tüm Futbolcuları Listele (READ)
 exports.getAllPlayers = async (req, res) => {
@@ -24,36 +25,10 @@ exports.createPlayer = async (req, res) => {
     const { name, team, position } = req.body;
 
     // --- ROL BAZLI YETKİLENDİRME (RBAC) DUVARI ---
-    if (userRole === "Admin") {
-      const temizAdminTakim = userTeam
-        .toString()
-        .trim()
-        .toLowerCase()
-        .replace(/ğ/g, "g")
-        .replace(/ü/g, "u")
-        .replace(/ş/g, "s")
-        .replace(/ı/g, "i")
-        .replace(/ö/g, "o")
-        .replace(/ç/g, "c")
-        .replace(/[^a-z0-9]/g, "");
-
-      const temizOyuncuTakim = team
-        .toString()
-        .trim()
-        .toLowerCase()
-        .replace(/ğ/g, "g")
-        .replace(/ü/g, "u")
-        .replace(/ş/g, "s")
-        .replace(/ı/g, "i")
-        .replace(/ö/g, "o")
-        .replace(/ç/g, "c")
-        .replace(/[^a-z0-9]/g, "");
-
-      if (!userTeam || temizAdminTakim !== temizOyuncuTakim) {
-        return res.status(403).json({
-          error: `Yetki Reddedildi! Siz sadece (${userTeam}) takımına oyuncu ekleyebilirsiniz. Başka takımların verisini değiştiremezsiniz! ❌`,
-        });
-      }
+    if (userRole === "Admin" && !isSameTeam(userTeam, team)) {
+      return res.status(403).json({
+        error: `Yetki Reddedildi! Siz sadece (${userTeam}) takımına oyuncu ekleyebilirsiniz. Başka takımların verisini değiştiremezsiniz! ❌`,
+      });
     }
 
     // --- VERİ HAZIRLAMA KATMANI ---
@@ -114,11 +89,13 @@ exports.updatePlayer = async (req, res) => {
         .json({ error: "Güncellenmek istenen oyuncu sistemde bulunamadı." });
     }
 
+    // Takım Admini sadece kendi takımının oyuncusunu güncelleyebilir ve
+    // oyuncuyu başka bir takıma taşıyamaz.
     if (currentRole === "Admin") {
+      const yeniTakim = req.body.team || playerToUpdate.team;
       if (
-        !currentResponsibleTeam ||
-        currentResponsibleTeam.toLowerCase().trim() !==
-          playerToUpdate.team.toLowerCase().trim()
+        !isSameTeam(currentResponsibleTeam, playerToUpdate.team) ||
+        !isSameTeam(currentResponsibleTeam, yeniTakim)
       ) {
         return res.status(403).json({
           error: `Erişim Engellendi! Yalnızca sorumlu olduğunuz (${currentResponsibleTeam}) kulübünün sporcu bilgilerini güncelleyebilirsiniz.`,
@@ -179,10 +156,7 @@ exports.deletePlayer = async (req, res) => {
     }
 
     if (userRole === "Admin") {
-      if (
-        !userTeam ||
-        userTeam.toLowerCase().trim() !== player.team.toLowerCase().trim()
-      ) {
+      if (!isSameTeam(userTeam, player.team)) {
         return res.status(403).json({
           error: `Erişim Engellendi! Yalnızca sorumlu olduğunuz (${userTeam}) kulübünün sporcu kayıtlarını silebilirsiniz.`,
         });
