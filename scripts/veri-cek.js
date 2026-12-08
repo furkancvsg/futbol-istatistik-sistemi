@@ -103,6 +103,20 @@ async function takimiYenidenAdlandir(takim, yeniAd, mevcutlar) {
   console.log(`  ${eskiAd} -> ${yeniAd}`);
 }
 
+// Bir oyuncunun neden kaydedilmeyeceğini söyler (sorun yoksa null)
+function atlamaSebebi(kayit, ligId, takimAdlari) {
+  const ligdekiler = (kayit.statistics || []).filter((s) => s.league && s.league.id === ligId);
+  if (ligdekiler.length === 0) return "bu lig için istatistiği yok.";
+  const cevrilen = oyuncuyuCevir(kayit, ligId);
+  if (!cevrilen) {
+    return "API'ye göre bu ligde hiç maça çıkmamış ya da mevkisi tanınmıyor.";
+  }
+  if (!takimAdlari.get(cevrilen.apiTeamId)) {
+    return `takımı (API kimliği ${cevrilen.apiTeamId}) bizim puan tablomuzda yok.`;
+  }
+  return null;
+}
+
 // İsimle tek oyuncu arar (1 istek). Takımlar daha önce çekilmiş olmalı.
 async function oyuncuAra(ligId, sezon, isim) {
   if (isim.length < 4) throw new Error("--ara için en az 4 harf yazın (API kuralı).");
@@ -123,7 +137,17 @@ async function oyuncuAra(ligId, sezon, isim) {
   const mevcutlar = await Player.find();
   const sayac = { yeni: 0, guncellenen: 0, korunan: 0, atlanan: 0 };
   for (const kayit of bulunanlar) {
-    console.log(`  Bulundu: ${kayit.player.name}`);
+    console.log(`  Bulundu: ${kayit.player.name} (API kimliği ${kayit.player.id})`);
+    // Teşhis için API'nin bu oyuncu hakkında söylediklerini yaz
+    for (const s of kayit.statistics || []) {
+      const g = s.games || {};
+      console.log(
+        `    lig ${s.league && s.league.id}, takım ${s.team && s.team.name} (${s.team && s.team.id}), ` +
+          `maç ${g.appearences}, ilk 11 ${g.lineups}, mevki ${g.position}`,
+      );
+    }
+    const sebep = atlamaSebebi(kayit, ligId, takimAdlari);
+    if (sebep) console.log(`    Kaydedilmedi: ${sebep}`);
     await oyuncuyuYaz(kayit, ligId, takimAdlari, mevcutlar, sayac);
   }
   console.log(
