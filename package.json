@@ -1,9 +1,10 @@
 {
   "name": "futbol-istatistik",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Futbolcu performans takip ve scout yönetim sistemi (Node.js, Express, MongoDB)",
+  "main": "app.js",
   "scripts": {
+    "start": "node app.js",
     "test": "jest"
   },
   "keywords": [],

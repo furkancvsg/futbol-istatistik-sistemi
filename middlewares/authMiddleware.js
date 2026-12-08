@@ -1,7 +1,11 @@
 const jwt = require("jsonwebtoken");
+const User = require("../models/User");
+const { getJwtSecret } = require("../config/jwt");
 
-module.exports = (req, res, next) => {
-  // Gelen isteğin başlığındaki (header) token'ı yakala kanka
+// İsteğin Authorization başlığındaki "Bearer <token>" değerini doğrular.
+// Rol ve takım bilgisi token'dan değil veritabanından okunur: böylece Kurucu Admin
+// birinin yetkisini kaldırdığında ya da takımını değiştirdiğinde bu anında geçerli olur.
+module.exports = async (req, res, next) => {
   const authHeader = req.header("Authorization");
 
   if (!authHeader) {
@@ -10,22 +14,38 @@ module.exports = (req, res, next) => {
       .json({ error: "Yetkilendirme reddedildi. Token bulunamadı!" });
   }
 
-  // 'Bearer <token>' yapısındaki token kısmını cımbızla çekiyoruz
-  const token = authHeader.split(" ")[1];
+  const [scheme, token] = authHeader.split(" ");
 
-  if (!token) {
+  if (scheme !== "Bearer" || !token) {
     return res.status(401).json({ error: "Token formatı geçersiz!" });
   }
 
+  let decoded;
   try {
-    // Giriş yaparken AuthController'a yazdığın o gizli anahtarla token'ı çöz kanka
-    const decoded = jwt.verify(token, "futbol_istatistik_gizli_anahtar_jwt");
-
-    // Çözülen kullanıcı bilgilerini (id, role, responsibleTeam) isteğe göm
-    req.user = decoded;
-
-    next(); // Her şey yolunda, rotadaki bir sonraki fonksiyona geçebilirsin kanka!
+    decoded = jwt.verify(token, getJwtSecret());
   } catch (err) {
-    res.status(401).json({ error: "Geçersiz veya süresi dolmuş token!" });
+    return res
+      .status(401)
+      .json({ error: "Geçersiz veya süresi dolmuş oturum!" });
+  }
+
+  try {
+    const user = await User.findById(decoded.id).select("-password");
+    if (!user) {
+      return res
+        .status(401)
+        .json({ error: "Hesap bulunamadı. Lütfen tekrar giriş yapın." });
+    }
+
+    req.user = {
+      id: user._id.toString(),
+      username: user.username,
+      role: user.role,
+      responsibleTeam: user.responsibleTeam,
+    };
+    next();
+  } catch (err) {
+    console.error("Middleware kullanıcı okuma hatası:", err);
+    res.status(500).json({ error: "Oturum doğrulanırken hata oluştu." });
   }
 };

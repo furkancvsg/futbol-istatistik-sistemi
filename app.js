@@ -1,10 +1,16 @@
+require("dotenv").config();
+
+// Gerekli ortam değişkenleri yoksa sunucu hiç başlamasın (bkz. .env.example)
+if (!process.env.JWT_SECRET) {
+  console.error("JWT_SECRET tanımlı değil. .env dosyanızı kontrol edin.");
+  process.exit(1);
+}
 const express = require("express");
 const mongoose = require("mongoose");
 const path = require("path");
 // SWAAGER EKLEMELERİ
 const swaggerUi = require("swagger-ui-express");
 const swaggerJsdoc = require("swagger-jsdoc");
-require("dotenv").config();
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -29,7 +35,7 @@ const swaggerOptions = {
       },
     ],
   },
-  apis: ["./routes/*.js"], // Rotalar klasöründeki dosyalardan dökümantasyonu oku diyeceğiz
+  apis: ["./routes/*.js"],
 };
 
 const swaggerDocs = swaggerJsdoc(swaggerOptions);
@@ -42,20 +48,17 @@ const playerRoutes = require("./routes/playerRoutes");
 app.use("/api/auth", authRoutes);
 app.use("/api/players", playerRoutes);
 
-mongoose
-  .connect(process.env.MONGO_URI)
-  .then(async () => {
-    console.log("MongoDB bulut bağlantısı başarıyla kuruldu! 🚀🔥");
-    // İşte aradığın o efsanevi loglama satırı buraya geldi kanka:
-    console.log(`Sunucu http://localhost:${PORT} adresinde aktif!`);
-    console.log(
-      `Swagger dokümantasyonu: http://localhost:${PORT}/api-docs 📊🔥`,
-    );
-
-    // Seed Data
+// --- 🛡️ TEST VERİLERİNİ VE SİSTEMİ GÜVENLE BAŞLATAN ANA FONKSİYON 🛡️ ---
+async function sistemiVeVerileriHazirla() {
+  try {
     const Player = require("./models/Player");
     const count = await Player.countDocuments();
+
     if (count === 0) {
+      console.log(
+        "Veritabanı boş, efsanevi Süper Lig test verileri yükleniyor... ⚽🔥",
+      );
+
       const dummyPlayers = [
         // Forvetler
         {
@@ -147,18 +150,47 @@ mongoose
           cleanSheets: 13,
         },
       ];
+
       await Player.insertMany(dummyPlayers);
       console.log(
-        "Efsanevi Süper Lig test verileri başarıyla MongoDB'ye yüklendi! ⚽🔥",
+        "Efsanevi Süper Lig test verileri başarıyla MongoDB'ye yüklendi! 📋🚀",
+      );
+    } else {
+      console.log(
+        `Veritabanında halihazırda ${count} adet oyuncu kaydı var, seed atlandı. 💡`,
       );
     }
+  } catch (dbErr) {
+    console.error("Veritabanı başlangıç lojiğinde hata oluştu kanka:", dbErr);
+  }
+}
+
+// --- 🔗 JİLET GİBİ TEMİZ VERİTABANI BAĞLANTI KATMANI ---
+mongoose
+  .connect(
+    process.env.MONGO_URI || "mongodb://127.0.0.1:27017/futbol_kariyer_yeni_db",
+  )
+  .then(async () => {
+    console.log("MongoDB bağlantısı başarıyla kuruldu! 🚀🔥");
+    console.log(`Sunucu http://localhost:${PORT} adresinde aktif!`);
+    console.log(
+      `Swagger dokümantasyonu: http://localhost:${PORT}/api-docs 📊🔥`,
+    );
+
+    // 🚨 KANKA BURAYI KAPATTIK, ARTIK VERİTABANI TAMAMEN BOMBOŞ BAŞLAYACAK:
+    // await sistemiVeVerileriHazirla();
+    console.log(
+      "Otomatik veri yükleme (Seed) devredışı bırakıldı, veritabanı Furkan kankamın kontrolünde! 🛡️⚽",
+    );
   })
-  .catch((err) => console.error("MongoDB bağlantı hatası:", err));
+  .catch((err) => {
+    console.error("MongoDB bağlantısı kurulurken patladık kanka! ❌", err);
+  });
 
 app.get("/", (req, res) => {
   res.sendFile(path.join(__dirname, "public", "index.html"));
 });
 
 app.listen(PORT, () => {
-  // Loglama yukarıda garantiye alındı
+  // Dinleme logu yukarıda senkronize edildi
 });
