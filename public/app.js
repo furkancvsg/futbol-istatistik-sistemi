@@ -49,18 +49,8 @@ window.onload = () => {
   const role = localStorage.getItem("role") || sessionStorage.getItem("role");
 
   if (token && role) {
-    if (sessionStorage.getItem("token")) {
-      localStorage.setItem("token", sessionStorage.getItem("token"));
-      localStorage.setItem("role", sessionStorage.getItem("role"));
-      localStorage.setItem(
-        "username",
-        sessionStorage.getItem("username") || "",
-      );
-      localStorage.setItem(
-        "responsibleTeam",
-        sessionStorage.getItem("responsibleTeam") || "",
-      );
-    }
+    // "Beni hatırla" seçilmediyse oturum sessionStorage'da kalır ve tarayıcı
+    // kapanınca biter; burada localStorage'a kopyalanmaz.
     showDashboard();
   } else {
     showLogin();
@@ -115,24 +105,29 @@ async function showDashboard() {
 
   const currentToken =
     localStorage.getItem("token") || sessionStorage.getItem("token");
-  const currentRole =
-    localStorage.getItem("role") || sessionStorage.getItem("role");
 
-  if (currentToken && currentRole === "Admin") {
+  if (currentToken) {
     try {
-      // Kurucu Admin takımı değiştirmiş olabilir: güncel takımı sunucudan al
-      const me = await fetchMe();
-      if (me && me.responsibleTeam) {
-        if (localStorage.getItem("token")) {
-          localStorage.setItem("responsibleTeam", me.responsibleTeam);
-        } else {
-          sessionStorage.setItem("responsibleTeam", me.responsibleTeam);
-        }
+      // Kurucu Admin bu kullanıcının rolünü ya da takımını değiştirmiş olabilir:
+      // ekrandaki rolü giriş anındaki değil sunucudaki güncel role göre göster.
+      const res = await fetch("/api/auth/me", { headers: authHeaders() });
+      if (res.status === 401) {
+        alert("Oturumunuzun süresi doldu. Lütfen tekrar giriş yapın.");
+        return logout();
+      }
+      if (res.ok) {
+        const me = await res.json();
+        const depo = localStorage.getItem("token") ? localStorage : sessionStorage;
+        depo.setItem("role", me.role);
+        depo.setItem("responsibleTeam", me.responsibleTeam || "");
       }
     } catch (err) {
-      console.error("Dinamik admin takımı senkronize edilirken hata:", err);
+      console.error("Kullanıcı bilgileri senkronize edilirken hata:", err);
     }
   }
+
+  const currentRole =
+    localStorage.getItem("role") || sessionStorage.getItem("role");
 
   const currentTeam =
     localStorage.getItem("responsibleTeam") ||
@@ -208,7 +203,7 @@ async function loadRequestPanelTeams() {
     const teams = await res.json();
     if (teams && teams.length > 0) {
       reqSelect.innerHTML = teams
-        .map((t) => `<option value="${t.name}">${t.name}</option>`)
+        .map((t) => `<option value="${escapeHtml(t.name)}">${escapeHtml(t.name)}</option>`)
         .join("");
     }
   } catch (err) {
@@ -304,7 +299,7 @@ async function toggleReasonField() {
         selectObj.innerHTML = `<option value="">Sistemde henüz kayıtlı takım bulunmamaktadır.</option>`;
       } else {
         selectObj.innerHTML = teams
-          .map((t) => `<option value="${t.name}">${t.name}</option>`)
+          .map((t) => `<option value="${escapeHtml(t.name)}">${escapeHtml(t.name)}</option>`)
           .join("");
       }
     } catch (err) {
@@ -402,9 +397,9 @@ async function login() {
         localStorage.setItem("role", data.role);
         localStorage.setItem("username", username);
 
-        // 🚨 İŞTE 2. ADIMDA YAPMAN GEREKEN DEĞİŞİKLİK BURASI KANKA:
-        // Takım adını hafızaya alırken "temizleMetin" fonksiyonundan geçiriyoruz!
-        localStorage.setItem("responsibleTeam", temizleMetin(responsibleTeam));
+        // Takım adı resmi haliyle saklanır ("Fenerbahçe"); karşılaştırmalarda
+        // temizleMetin ayrıca kullanılır.
+        localStorage.setItem("responsibleTeam", responsibleTeam);
 
         sessionStorage.removeItem("token");
         sessionStorage.removeItem("role");
@@ -420,11 +415,8 @@ async function login() {
         sessionStorage.setItem("role", data.role);
         sessionStorage.setItem("username", username);
 
-        // 🚨 EĞER BENİ HATIRLA SEÇİLMEDİYSE BURAYI DA TEMİZLEYİP SAKLIYORUZ:
-        sessionStorage.setItem(
-          "responsibleTeam",
-          temizleMetin(responsibleTeam),
-        );
+        // Beni hatırla seçilmediyse oturum sadece bu sekme açıkken geçerli
+        sessionStorage.setItem("responsibleTeam", responsibleTeam);
       }
 
       showDashboard();
@@ -457,7 +449,11 @@ async function fetchPlayers() {
   }
 }
 
+// Ekranda en son gösterilen oyuncu listesi (sıralama bu liste üzerinde yapılır)
+let sonGosterilenOyuncular = [];
+
 function renderPlayerList(players) {
+  sonGosterilenOyuncular = players;
   const role = localStorage.getItem("role") || sessionStorage.getItem("role");
   const userTeam =
     localStorage.getItem("responsibleTeam") ||
@@ -624,14 +620,12 @@ function renderPlayerList(players) {
                       role === "Süper Admin" ||
                       (role === "Admin" &&
                         temizUserTeam !== "" &&
-                        (temizUserTeam === temizPlayerTeam ||
-                          temizUserTeam.includes(temizPlayerTeam) ||
-                          temizPlayerTeam.includes(temizUserTeam)));
+                        temizUserTeam === temizPlayerTeam);
 
                     return `
                       <tr>
-                          <td class="fw-bold ps-3 py-2">${p.name}</td>
-                          <td class="text-secondary">${p.team}</td>
+                          <td class="fw-bold ps-3 py-2">${escapeHtml(p.name)}</td>
+                          <td class="text-secondary">${escapeHtml(p.team)}</td>
                           ${tdFields}
                           ${
                             canManageThisPlayer
@@ -664,12 +658,7 @@ function toggleSort(key) {
     currentSortOrder = "desc";
   }
 
-  if (selectedTeam) {
-    const filteredPlayers = allPlayers.filter(
-      (p) => p.team && temizleMetin(p.team) === temizleMetin(selectedTeam),
-    );
-    renderPlayerList(filteredPlayers);
-  }
+  renderPlayerList(sonGosterilenOyuncular);
 }
 
 function onPositionChange(selectedPos = null) {
@@ -1057,7 +1046,9 @@ async function addPlayer() {
     }
 
     if (!res.ok) {
-      alert("Yetki hatası veya geçersiz veri!");
+      // Sunucunun söylediği gerçek sebebi göster (ör. "Pas % 100'den büyük olamaz.")
+      const hata = await res.json().catch(() => ({}));
+      alert(hata.error || "Yetki hatası veya geçersiz veri!");
       return;
     }
 
@@ -1101,13 +1092,13 @@ async function deletePlayer(id) {
 }
 
 function filterPlayers() {
-  const searchText = document
-    .getElementById("search-input")
-    .value.toLowerCase();
+  const searchText = temizleMetin(
+    document.getElementById("search-input").value,
+  );
   const filtered = allPlayers.filter(
     (p) =>
-      p.name.toLowerCase().includes(searchText) ||
-      p.team.toLowerCase().includes(searchText),
+      temizleMetin(p.name).includes(searchText) ||
+      temizleMetin(p.team).includes(searchText),
   );
   renderPlayerList(filtered);
 }
@@ -1130,13 +1121,13 @@ async function renderLeagueTable() {
     tbody.innerHTML = teams
       .map((t, index) => {
         const deleteButton = isSuperOrCreator
-          ? `<button onclick="event.stopPropagation(); deleteTeamFromServer('${t._id}', '${t.name}')" class="btn btn-sm btn-link text-danger p-0 ms-2" style="text-decoration:none; font-weight:700;">❌</button>`
+          ? `<button data-team="${escapeHtml(t.name)}" onclick="event.stopPropagation(); deleteTeamFromServer('${t._id}', this.dataset.team)" class="btn btn-sm btn-link text-danger p-0 ms-2" style="text-decoration:none; font-weight:700;">❌</button>`
           : "";
 
-        return `<tr onclick="selectTeamForAnalysis('${t.name}')" style="cursor: pointer;" class="${temizleMetin(selectedTeam) === temizleMetin(t.name) ? "table-primary fw-bold" : ""}">
+        return `<tr data-team="${escapeHtml(t.name)}" onclick="selectTeamForAnalysis(this.dataset.team)" style="cursor: pointer;" class="${temizleMetin(selectedTeam) === temizleMetin(t.name) ? "table-primary fw-bold" : ""}">
         <td class="ps-3 py-2 fw-bold">${index + 1}</td>
         <td class="text-primary fw-semibold d-flex justify-content-between align-items-center">
-          <span>🛡️ ${t.name} <span class="text-muted small" style="font-size:11px;">(Detaylar için tıklayınız)</span></span>
+          <span>🛡️ ${escapeHtml(t.name)} <span class="text-muted small" style="font-size:11px;">(Detaylar için tıklayınız)</span></span>
           ${deleteButton}
         </td>
         <td class="text-center">${t.o}</td><td class="text-center">${t.g}</td><td class="text-center">${t.b}</td><td class="text-center">${t.m}</td><td class="text-center">${t.ag}</td><td class="text-center">${t.yg}</td><td class="text-center">${t.av}</td><td class="text-center fw-bold" style="background-color: #f8f9fa;">${t.p}</td>
@@ -1146,9 +1137,17 @@ async function renderLeagueTable() {
       .join("");
 
     const playerTeamSelect = document.getElementById("p-team");
+    const adminTakimi =
+      localStorage.getItem("responsibleTeam") ||
+      sessionStorage.getItem("responsibleTeam") ||
+      "";
+    const secilebilirTakimlar =
+      currentRole === "Admin"
+        ? teams.filter((t) => temizleMetin(t.name) === temizleMetin(adminTakimi))
+        : teams;
     if (playerTeamSelect && teams)
-      playerTeamSelect.innerHTML = teams
-        .map((t) => `<option value="${t.name}">${t.name}</option>`)
+      playerTeamSelect.innerHTML = secilebilirTakimlar
+        .map((t) => `<option value="${escapeHtml(t.name)}">${escapeHtml(t.name)}</option>`)
         .join("");
   } catch (err) {
     console.error("Lig tablosu render edilirken hata oluştu kanka:", err);
@@ -1315,7 +1314,7 @@ async function changeAdminTeam(userId, currentTeam) {
     let selectHtml = `<select id="modal-new-team-select" class="form-select form-select-sm mt-2">`;
     selectHtml += `<option value="" ${currentTeam === "" ? "selected" : ""}>Tüm Takımlar (Genel Yönetim)</option>`;
     teams.forEach((t) => {
-      selectHtml += `<option value="${t.name}" ${t.name === currentTeam ? "selected" : ""}>🛡️ ${t.name}</option>`;
+      selectHtml += `<option value="${escapeHtml(t.name)}" ${temizleMetin(t.name) === temizleMetin(currentTeam) ? "selected" : ""}>🛡️ ${escapeHtml(t.name)}</option>`;
     });
     selectHtml += `</select>`;
 

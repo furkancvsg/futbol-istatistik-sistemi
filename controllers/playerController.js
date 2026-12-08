@@ -1,5 +1,9 @@
 const Player = require("../models/Player");
-const { isSameTeam } = require("../utils/takim");
+const { isSameTeam, resmiTakimAdi } = require("../utils/takim");
+const {
+  oyuncuVerisiniHazirla,
+  tutarlilikHatasi,
+} = require("../utils/oyuncuVerisi");
 
 // 1. Tüm Futbolcuları Listele (READ)
 exports.getAllPlayers = async (req, res) => {
@@ -14,56 +18,39 @@ exports.getAllPlayers = async (req, res) => {
 // 2. Yeni Futbolcu Ekle (CREATE) - Sadece Admin/Kurucu/Süper Admin
 exports.createPlayer = async (req, res) => {
   try {
-    if (!req.user) {
-      return res.status(401).json({
-        error: "Oturum doğrulaması başarısız. Lütfen tekrar giriş yapınız.",
-      });
-    }
-
     const userRole = req.user.role;
     const userTeam = req.user.responsibleTeam;
-    const { name, team, position } = req.body;
+
+    const { veri, hata } = oyuncuVerisiniHazirla(req.body);
+    if (hata) return res.status(400).json({ error: hata });
+
+    if (!veri.name || !veri.team || !veri.position) {
+      return res
+        .status(400)
+        .json({ error: "Oyuncu adı, takımı ve mevkisi zorunludur." });
+    }
+
+    // Oyuncu sadece ligde kayıtlı bir takıma eklenebilir; adı da takımın
+    // resmi adıyla kaydedilir ("fenerbahce" -> "Fenerbahçe").
+    const takim = await resmiTakimAdi(veri.team);
+    if (!takim) {
+      return res
+        .status(400)
+        .json({ error: `"${veri.team}" adında bir takım ligde kayıtlı değil.` });
+    }
+    veri.team = takim;
 
     // --- ROL BAZLI YETKİLENDİRME (RBAC) DUVARI ---
-    if (userRole === "Admin" && !isSameTeam(userTeam, team)) {
+    if (userRole === "Admin" && !isSameTeam(userTeam, takim)) {
       return res.status(403).json({
         error: `Yetki Reddedildi! Siz sadece (${userTeam}) takımına oyuncu ekleyebilirsiniz. Başka takımların verisini değiştiremezsiniz! ❌`,
       });
     }
 
-    // --- VERİ HAZIRLAMA KATMANI ---
-    const parseStat = (val) => {
-      if (val === undefined || val === null || val === "") return undefined;
-      return val.toString().includes(".") ? parseFloat(val) : parseInt(val);
-    };
+    const tutarsizlik = tutarlilikHatasi(veri);
+    if (tutarsizlik) return res.status(400).json({ error: tutarsizlik });
 
-    const newPlayer = new Player({
-      name,
-      team,
-      position,
-      totalMatches: parseStat(req.body.totalMatches),
-      starts11: parseStat(req.body.starts11),
-      goals: parseStat(req.body.goals),
-      assists: parseStat(req.body.assists),
-      xG: parseStat(req.body.xG),
-      dribbles: parseStat(req.body.dribbles),
-      crosses: parseStat(req.body.crosses),
-      keyPasses: parseStat(req.body.keyPasses),
-      passAccuracy: parseStat(req.body.passAccuracy),
-      tackles: parseStat(req.body.tackles),
-      interceptions: parseStat(req.body.interceptions),
-      duelsWon: parseStat(req.body.duelsWon),
-      longPassAccuracy: parseStat(req.body.longPassAccuracy),
-      ballRecoveries: parseStat(req.body.ballRecoveries),
-      foulsCommitted: parseStat(req.body.foulsCommitted),
-      // Kaleciye özel istatistikler jilet gibi bağlandı:
-      saves: parseStat(req.body.saves),
-      cleanSheets: parseStat(req.body.cleanSheets),
-      goalsConceded: parseStat(req.body.goalsConceded),
-      penaltiesSaved: parseStat(req.body.penaltiesSaved),
-    });
-
-    await newPlayer.save();
+    const newPlayer = await Player.create(veri);
     return res
       .status(201)
       .json({ message: "Oyuncu başarıyla eklendi! 📋", player: newPlayer });
@@ -75,7 +62,7 @@ exports.createPlayer = async (req, res) => {
   }
 };
 
-// 3. Oyuncu Güncelle (UPDATE) - 👑 KESİN ÇÖZÜM KATMANI 👑
+// 3. Oyuncu Güncelle (UPDATE)
 exports.updatePlayer = async (req, res) => {
   try {
     const { id } = req.params;
@@ -89,10 +76,32 @@ exports.updatePlayer = async (req, res) => {
         .json({ error: "Güncellenmek istenen oyuncu sistemde bulunamadı." });
     }
 
+    // Sadece bilinen alanlar alınır; _id, createdAt gibi alanlar yok sayılır.
+    const { veri, hata } = oyuncuVerisiniHazirla(req.body, {
+      sadeceGelenler: true,
+    });
+    if (hata) return res.status(400).json({ error: hata });
+
+    for (const alan of ["name", "team", "position"]) {
+      if (alan in veri && !veri[alan]) {
+        return res.status(400).json({ error: "Oyuncu adı, takımı ve mevkisi boş bırakılamaz." });
+      }
+    }
+
+    if (veri.team) {
+      const takim = await resmiTakimAdi(veri.team);
+      if (!takim) {
+        return res
+          .status(400)
+          .json({ error: `"${veri.team}" adında bir takım ligde kayıtlı değil.` });
+      }
+      veri.team = takim;
+    }
+
     // Takım Admini sadece kendi takımının oyuncusunu güncelleyebilir ve
     // oyuncuyu başka bir takıma taşıyamaz.
     if (currentRole === "Admin") {
-      const yeniTakim = req.body.team || playerToUpdate.team;
+      const yeniTakim = veri.team || playerToUpdate.team;
       if (
         !isSameTeam(currentResponsibleTeam, playerToUpdate.team) ||
         !isSameTeam(currentResponsibleTeam, yeniTakim)
@@ -103,29 +112,17 @@ exports.updatePlayer = async (req, res) => {
       }
     }
 
-    // --- 🚨 SAYI VE BOŞ VERİ AYRIŞTIRMA SİHİRBAZI 🚨 ---
-    const updateData = {};
+    // Tutarlılık oyuncunun güncelleme sonrası haline göre kontrol edilir
+    const eskiHali =
+      typeof playerToUpdate.toObject === "function"
+        ? playerToUpdate.toObject()
+        : playerToUpdate;
+    const tutarsizlik = tutarlilikHatasi({ ...eskiHali, ...veri });
+    if (tutarsizlik) return res.status(400).json({ error: tutarsizlik });
 
-    // req.body içindeki tüm alanları güvenli veri tipine çevirip güncellenecek listeye alıyoruz bro:
-    Object.keys(req.body).forEach((key) => {
-      const val = req.body[key];
-
-      if (val === undefined || val === null || val === "") {
-        updateData[key] = null; // Boş bırakılanları DB'de null yap ki frontend "Veri Yok" desin
-      } else if (key === "name" || key === "team" || key === "position") {
-        updateData[key] = val; // String alanları olduğu gibi bırak kanka
-      } else {
-        // İstatistik sayılarını güvenli bir şekilde Number yapıyoruz:
-        updateData[key] = val.toString().includes(".")
-          ? parseFloat(val)
-          : parseInt(val);
-      }
-    });
-
-    // Güncellemeyi temizlenmiş ve sayıya zorlanmış verilerle çakıyoruz bro:
     const updatedPlayer = await Player.findByIdAndUpdate(
       id,
-      { $set: updateData },
+      { $set: veri },
       { returnDocument: "after", runValidators: true },
     );
 

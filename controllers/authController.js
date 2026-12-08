@@ -3,24 +3,60 @@ const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 
 const { getJwtSecret } = require("../config/jwt");
-const { normalizeTeam } = require("../utils/takim");
+const { resmiTakimAdi } = require("../utils/takim");
 
 // Kurucu Admin'in bir başvuruyu onaylarken verebileceği roller
 const APPROVABLE_ROLES = ["Admin", "Süper Admin"];
 
+// E-postalar tek biçimde saklanır: "Furkan@Gmail.com " -> "furkan@gmail.com"
+const epostaDuzenle = (email) => (email || "").toString().trim().toLowerCase();
+
+// Eski kayıtlar büyük harfle saklanmış olabilir: e-postayı büyük/küçük harf
+// farkı gözetmeden bulur.
+function epostaIleBul(email) {
+  const kacisli = email.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return User.findOne({ email: new RegExp(`^${kacisli}$`, "i") });
+}
+
+const SIFRE_MIN_UZUNLUK = 6;
+
 // 1. HEM YENİ KAYITLARI ALAN HEM DE PANEL BAŞVURULARINI KİLİTLEYEN KURSUN GEÇİRMEZ SÜRÜM
 exports.register = async (req, res) => {
   try {
-    const { name, email, password, requestAdmin, adminReason, requestedTeam } =
-      req.body;
+    const { password, requestAdmin, requestedTeam } = req.body;
+    const name = (req.body.name || "").toString().trim();
+    const email = epostaDuzenle(req.body.email);
+    const adminReason = (req.body.adminReason || "").toString().trim();
 
     // 1. Temel alan kontrolü
     if (!name || !email || !password) {
       return res.status(400).json({ error: "Lütfen tüm alanları doldurun!" });
     }
 
-    // 2. E-posta kontrolü (Önce veritabanında bu e-posta var mı diye bakıyoruz kanka)
-    let userByEmail = await User.findOne({ email });
+    if (password.length < SIFRE_MIN_UZUNLUK) {
+      return res.status(400).json({
+        error: `Şifre en az ${SIFRE_MIN_UZUNLUK} karakter olmalıdır.`,
+      });
+    }
+
+    // Yönetici başvurusu varsa gerekçe ve ligde kayıtlı bir takım şart
+    let talepEdilenTakim = "";
+    if (requestAdmin) {
+      if (!adminReason) {
+        return res
+          .status(400)
+          .json({ error: "Yönetici başvurusu için gerekçe yazmalısınız." });
+      }
+      talepEdilenTakim = await resmiTakimAdi(requestedTeam);
+      if (!talepEdilenTakim) {
+        return res.status(400).json({
+          error: "Başvurduğunuz takım ligde kayıtlı değil. Listeden bir takım seçin.",
+        });
+      }
+    }
+
+    // 2. E-posta kontrolü (büyük/küçük harf farkı gözetmeden)
+    let userByEmail = await epostaIleBul(email);
 
     // Bu e-posta zaten kayıtlıysa reddet. (Önceden e-postayı bilen herkes, şifre
     // sormadan başkasının hesabı adına yöneticilik başvurusu yapabiliyordu.
@@ -50,7 +86,7 @@ exports.register = async (req, res) => {
       role: "Kullanıcı",
       adminRequested: requestAdmin ? true : false,
       adminApproved: false,
-      responsibleTeam: requestAdmin ? requestedTeam : "",
+      responsibleTeam: requestAdmin ? talepEdilenTakim : "",
       adminReason: requestAdmin ? adminReason : "",
     });
 
@@ -72,13 +108,14 @@ exports.register = async (req, res) => {
 // 2. KULLANICI GİRİŞİ
 exports.login = async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const email = epostaDuzenle(req.body.email);
+    const { password } = req.body;
 
     if (!email || !password) {
       return res.status(400).json({ error: "E-posta ve şifre zorunludur!" });
     }
 
-    const user = await User.findOne({ email });
+    const user = await epostaIleBul(email);
     if (!user) {
       return res.status(400).json({ error: "E-posta veya şifre hatalı!" });
     }
@@ -146,15 +183,22 @@ exports.approveAdmin = async (req, res) => {
         .json({ error: "Bu kullanıcının bekleyen bir başvurusu yok." });
     }
 
-    user.role = targetRole;
-
-    if (targetRole === "Süper Admin") {
+    if (targetRole === "Admin") {
+      // Takım Admini'nin ligde var olan bir takımı olmalı; takım adı da resmi
+      // haliyle saklanır ("fenerbahce" değil "Fenerbahçe").
+      const takim = await resmiTakimAdi(user.responsibleTeam);
+      if (!takim) {
+        return res.status(400).json({
+          error:
+            "Başvurulan takım ligde kayıtlı değil. Takım Admini olarak onaylanamaz; Süper Admin yapabilir ya da reddedebilirsiniz.",
+        });
+      }
+      user.responsibleTeam = takim;
+    } else {
       user.responsibleTeam = "";
-    } else if (targetRole === "Admin") {
-      user.responsibleTeam = user.responsibleTeam
-        ? normalizeTeam(user.responsibleTeam)
-        : "Belirtilmedi";
     }
+
+    user.role = targetRole;
     user.adminApproved = true;
     user.adminRequested = false; // Talebi listeden düşürdük kanka
 
@@ -233,8 +277,14 @@ exports.updateAdminTeam = async (req, res) => {
       user.responsibleTeam = "";
       user.role = "Süper Admin";
     } else {
-      // Normal bir takım seçtiyse o takımı ata ve rolünü normal Takım Admini (Admin) yap kanka
-      user.responsibleTeam = newTeam;
+      // Normal bir takım seçtiyse o takımı ata ve rolünü normal Takım Admini (Admin) yap
+      const takim = await resmiTakimAdi(newTeam);
+      if (!takim) {
+        return res
+          .status(400)
+          .json({ error: `"${newTeam}" adında bir takım ligde kayıtlı değil.` });
+      }
+      user.responsibleTeam = takim;
       user.role = "Admin";
     }
 
@@ -292,7 +342,14 @@ exports.sendPanelRequest = async (req, res) => {
   try {
     // req.user, authMiddleware üzerinden token'dan çözülen giriş yapmış gerçek adamdır kanka
     const userId = req.user.id;
-    const { adminReason, requestedTeam } = req.body;
+    const adminReason = (req.body.adminReason || "").toString().trim();
+    const { requestedTeam } = req.body;
+
+    if (!adminReason) {
+      return res
+        .status(400)
+        .json({ error: "Yönetici başvurusu için gerekçe yazmalısınız." });
+    }
 
     const user = await User.findById(userId);
     if (!user) return res.status(404).json({ error: "Kullanıcı bulunamadı!" });
@@ -311,10 +368,17 @@ exports.sendPanelRequest = async (req, res) => {
       });
     }
 
-    // 3. Her şey temizse adamın GERÇEK HESABINI güncelle kanka!
+    const takim = await resmiTakimAdi(requestedTeam);
+    if (!takim) {
+      return res.status(400).json({
+        error: "Başvurduğunuz takım ligde kayıtlı değil. Listeden bir takım seçin.",
+      });
+    }
+
+    // 3. Her şey temizse kullanıcının kendi hesabını güncelle
     user.adminRequested = true;
     user.adminReason = adminReason;
-    user.responsibleTeam = requestedTeam; // İstediği takımı doğrudan kendi alanına yazıyoruz
+    user.responsibleTeam = takim; // İstediği takımı resmi adıyla kendi alanına yazıyoruz
 
     await user.save();
 

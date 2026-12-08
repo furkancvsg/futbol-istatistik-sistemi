@@ -4,6 +4,16 @@ const httpMocks = require("node-mocks-http");
 
 // Gerçek veritabanına bağlanmadan test yapmak için Player modelini taklit ediyoruz (Mocking)
 jest.mock("../models/Player");
+jest.mock("../models/Teams");
+const Team = require("../models/Teams");
+
+// Oyuncunun takımı ligdeki takımlarla karşılaştırıldığı için sahte bir lig
+beforeEach(() => {
+  Team.find.mockResolvedValue([
+    { name: "Galatasaray" },
+    { name: "Fenerbahçe" },
+  ]);
+});
 
 describe("Player Controller Testleri", () => {
   it("getAllPlayers - Tüm futbolcuları başarıyla getirmeli ve 200 dönmeli", async () => {
