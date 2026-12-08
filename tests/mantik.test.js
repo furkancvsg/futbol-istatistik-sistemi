@@ -1,0 +1,257 @@
+// Mantık hatası düzeltmelerinin testleri. Veritabanı modelleri taklit edilir (mock).
+process.env.JWT_SECRET = "test-secret";
+
+jest.mock("../models/Player");
+jest.mock("../models/Teams");
+jest.mock("../models/User");
+
+const httpMocks = require("node-mocks-http");
+const Player = require("../models/Player");
+const Team = require("../models/Teams");
+const User = require("../models/User");
+const playerController = require("../controllers/playerController");
+const teamController = require("../controllers/teamController");
+const authController = require("../controllers/authController");
+const {
+  oyuncuVerisiniHazirla,
+  tutarlilikHatasi,
+} = require("../utils/oyuncuVerisi");
+
+const LIG = [{ name: "Galatasaray" }, { name: "Fenerbahçe" }, { name: "Beşiktaş" }];
+
+function istek({ body = {}, params = {}, user } = {}) {
+  const req = httpMocks.createRequest({ body, params });
+  req.user = user;
+  return req;
+}
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  Team.find.mockResolvedValue(LIG);
+});
+
+describe("Oyuncu verisi doğrulama", () => {
+  it("negatif değeri reddetmeli", () => {
+    expect(oyuncuVerisiniHazirla({ goals: -3 }).hata).toMatch(/negatif/);
+  });
+
+  it("100'den büyük yüzdeyi reddetmeli", () => {
+    expect(oyuncuVerisiniHazirla({ passAccuracy: 150 }).hata).toMatch(/100/);
+  });
+
+  it("gol sayısında ondalığı reddetmeli ama xG'de kabul etmeli", () => {
+    expect(oyuncuVerisiniHazirla({ goals: 2.5 }).hata).toMatch(/tam sayı/);
+    expect(oyuncuVerisiniHazirla({ xG: 2.5 }).veri.xG).toBe(2.5);
+  });
+
+  it("listede olmayan alanları (_id, createdAt) atmalı", () => {
+    const { veri } = oyuncuVerisiniHazirla(
+      { _id: "x", createdAt: "y", goals: "4" },
+      { sadeceGelenler: true },
+    );
+    expect(veri).toEqual({ goals: 4 });
+  });
+
+  it("11 başlama toplam maçtan büyük olamaz", () => {
+    expect(tutarlilikHatasi({ totalMatches: 10, starts11: 12 })).toMatch(/11/);
+    expect(tutarlilikHatasi({ totalMatches: 10, starts11: 8 })).toBeNull();
+  });
+});
+
+describe("createPlayer", () => {
+  const kurucu = { role: "Kurucu Admin" };
+
+  it("forvetin isabetli şut ve kafa şutu verisini kaydetmeli", async () => {
+    Player.create.mockImplementation(async (v) => v);
+    const res = httpMocks.createResponse();
+
+    await playerController.createPlayer(
+      istek({
+        body: {
+          name: "Icardi",
+          team: "Galatasaray",
+          position: "Forvet",
+          shotsOnTarget: "30",
+          headerShots: "7",
+        },
+        user: kurucu,
+      }),
+      res,
+    );
+
+    expect(res.statusCode).toBe(201);
+    const kaydedilen = Player.create.mock.calls[0][0];
+    expect(kaydedilen.shotsOnTarget).toBe(30);
+    expect(kaydedilen.headerShots).toBe(7);
+  });
+
+  it("ligde olmayan takıma oyuncu eklememeli", async () => {
+    const res = httpMocks.createResponse();
+    await playerController.createPlayer(
+      istek({
+        body: { name: "X", team: "Galatsaray", position: "Forvet" },
+        user: kurucu,
+      }),
+      res,
+    );
+    expect(res.statusCode).toBe(400);
+    expect(Player.create).not.toHaveBeenCalled();
+  });
+
+  it("takım adını resmi haliyle kaydetmeli", async () => {
+    Player.create.mockImplementation(async (v) => v);
+    const res = httpMocks.createResponse();
+    await playerController.createPlayer(
+      istek({
+        body: { name: "Dzeko", team: "fenerbahce", position: "Forvet" },
+        user: { role: "Admin", responsibleTeam: "Fenerbahçe" },
+      }),
+      res,
+    );
+    expect(res.statusCode).toBe(201);
+    expect(Player.create.mock.calls[0][0].team).toBe("Fenerbahçe");
+  });
+});
+
+describe("updatePlayer", () => {
+  it("11 başlamayı mevcut toplam maçın üstüne çıkaramamalı", async () => {
+    Player.findById.mockResolvedValue({
+      _id: "p1",
+      team: "Galatasaray",
+      totalMatches: 10,
+    });
+    const res = httpMocks.createResponse();
+    await playerController.updatePlayer(
+      istek({
+        params: { id: "p1" },
+        body: { starts11: 15 },
+        user: { role: "Kurucu Admin" },
+      }),
+      res,
+    );
+    expect(res.statusCode).toBe(400);
+    expect(Player.findByIdAndUpdate).not.toHaveBeenCalled();
+  });
+});
+
+describe("Takım işlemleri", () => {
+  const kurucu = { role: "Kurucu Admin" };
+
+  it("aynı takımı farklı yazımla ikinci kez eklememeli", async () => {
+    const res = httpMocks.createResponse();
+    await teamController.createTeam(
+      istek({ body: { name: "FENERBAHCE" }, user: kurucu }),
+      res,
+    );
+    expect(res.statusCode).toBe(400);
+  });
+
+  it("negatif galibiyet kabul etmemeli", async () => {
+    const res = httpMocks.createResponse();
+    await teamController.createTeam(
+      istek({ body: { name: "Samsunspor", g: -1 }, user: kurucu }),
+      res,
+    );
+    expect(res.statusCode).toBe(400);
+  });
+
+  it("oyuncusu olan takımı silmemeli", async () => {
+    Team.findById.mockResolvedValue({ _id: "t1", name: "Beşiktaş" });
+    Player.find.mockResolvedValue([{ team: "Beşiktaş" }, { team: "Galatasaray" }]);
+    User.find.mockResolvedValue([]);
+    const res = httpMocks.createResponse();
+
+    await teamController.deleteTeam(
+      istek({ params: { teamId: "t1" }, user: kurucu }),
+      res,
+    );
+
+    expect(res.statusCode).toBe(409);
+    expect(Team.findByIdAndDelete).not.toHaveBeenCalled();
+  });
+
+  it("oyuncusu ve admini olmayan takımı silmeli", async () => {
+    Team.findById.mockResolvedValue({ _id: "t1", name: "Beşiktaş" });
+    Player.find.mockResolvedValue([{ team: "Galatasaray" }]);
+    User.find.mockResolvedValue([]);
+    const res = httpMocks.createResponse();
+
+    await teamController.deleteTeam(
+      istek({ params: { teamId: "t1" }, user: kurucu }),
+      res,
+    );
+
+    expect(res.statusCode).toBe(200);
+    expect(Team.findByIdAndDelete).toHaveBeenCalledWith("t1");
+  });
+});
+
+describe("Yetki ve kayıt", () => {
+  it("onayda takım adını resmi haliyle kaydetmeli", async () => {
+    const kullanici = {
+      username: "ali",
+      role: "Kullanıcı",
+      adminRequested: true,
+      responsibleTeam: "fenerbahce",
+      markModified: jest.fn(),
+      save: jest.fn(),
+    };
+    User.findById.mockResolvedValue(kullanici);
+    const res = httpMocks.createResponse();
+
+    await authController.approveAdmin(
+      istek({ params: { userId: "u1" }, body: { targetRole: "Admin" } }),
+      res,
+    );
+
+    expect(res.statusCode).toBe(200);
+    expect(kullanici.role).toBe("Admin");
+    expect(kullanici.responsibleTeam).toBe("Fenerbahçe");
+  });
+
+  it("ligde olmayan takım için Takım Admini onayı vermemeli", async () => {
+    const kullanici = {
+      role: "Kullanıcı",
+      adminRequested: true,
+      responsibleTeam: "Belirtilmedi",
+      save: jest.fn(),
+    };
+    User.findById.mockResolvedValue(kullanici);
+    const res = httpMocks.createResponse();
+
+    await authController.approveAdmin(
+      istek({ params: { userId: "u1" }, body: { targetRole: "Admin" } }),
+      res,
+    );
+
+    expect(res.statusCode).toBe(400);
+    expect(kullanici.role).toBe("Kullanıcı");
+    expect(kullanici.save).not.toHaveBeenCalled();
+  });
+
+  it("kısa şifreyle kayıt olmamalı", async () => {
+    const res = httpMocks.createResponse();
+    await authController.register(
+      istek({ body: { name: "ali", email: "a@b.com", password: "123" } }),
+      res,
+    );
+    expect(res.statusCode).toBe(400);
+  });
+
+  it("aynı e-postayı büyük harfle ikinci kez kaydetmemeli", async () => {
+    User.findOne.mockImplementation(async (sorgu) =>
+      sorgu.email instanceof RegExp && sorgu.email.test("ali@gmail.com")
+        ? { email: "ali@gmail.com" }
+        : null,
+    );
+    const res = httpMocks.createResponse();
+
+    await authController.register(
+      istek({ body: { name: "ali2", email: "ALI@Gmail.com ", password: "123456" } }),
+      res,
+    );
+
+    expect(res.statusCode).toBe(400);
+    expect(res._getJSONData().error).toMatch(/zaten kayıtlı/);
+  });
+});

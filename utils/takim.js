@@ -25,4 +25,14 @@ function isSameTeam(a, b) {
   return na !== "" && na === normalizeTeam(b);
 }
 
-module.exports = { normalizeTeam, isSameTeam };
+// Ligdeki takımlar arasında verilen isme karşılık gelen takımın resmi adını
+// döndürür ("fenerbahce" -> "Fenerbahçe"). Ligde yoksa null döner.
+async function resmiTakimAdi(isim) {
+  if (!normalizeTeam(isim)) return null;
+  const Team = require("../models/Teams");
+  const takimlar = await Team.find({}, "name");
+  const bulunan = takimlar.find((t) => isSameTeam(t.name, isim));
+  return bulunan ? bulunan.name : null;
+}
+
+module.exports = { normalizeTeam, isSameTeam, resmiTakimAdi };
