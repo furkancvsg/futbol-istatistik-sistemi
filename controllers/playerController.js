@@ -50,7 +50,7 @@ exports.createPlayer = async (req, res) => {
     const tutarsizlik = tutarlilikHatasi(veri);
     if (tutarsizlik) return res.status(400).json({ error: tutarsizlik });
 
-    const newPlayer = await Player.create(veri);
+    const newPlayer = await Player.create({ ...veri, elleDuzenlendi: true });
     return res
       .status(201)
       .json({ message: "Oyuncu başarıyla eklendi! 📋", player: newPlayer });
@@ -122,7 +122,7 @@ exports.updatePlayer = async (req, res) => {
 
     const updatedPlayer = await Player.findByIdAndUpdate(
       id,
-      { $set: veri },
+      { $set: { ...veri, elleDuzenlendi: true } }, // veri çekme komutu artık ezmez
       { returnDocument: "after", runValidators: true },
     );
 

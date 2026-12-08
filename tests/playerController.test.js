@@ -90,6 +90,9 @@ describe("updatePlayer yetki kontrolü", () => {
 
     expect(res.statusCode).toBe(200);
     expect(Player.findByIdAndUpdate).toHaveBeenCalledTimes(1);
+    // Düzenlenen oyuncu işaretlenir; veri çekme komutu artık üzerine yazmaz
+    const guncelleme = Player.findByIdAndUpdate.mock.calls[0][1].$set;
+    expect(guncelleme).toMatchObject({ goals: 10, elleDuzenlendi: true });
   });
 });
 

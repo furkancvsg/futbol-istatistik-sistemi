@@ -16,15 +16,18 @@ require("dotenv").config();
 const mongoose = require("mongoose");
 const Team = require("../models/Teams");
 const Player = require("../models/Player");
+const User = require("../models/User");
 const { isSameTeam } = require("../utils/takim");
 const {
   oyuncuVerisiniHazirla,
   tutarlilikHatasi,
+  mevkiDisiAlanlariTemizle,
 } = require("../utils/oyuncuVerisi");
 const {
   superLigiBul,
   puanTablosunuCevir,
   oyuncuyuCevir,
+  oyuncuKarari,
 } = require("../utils/apiFootball");
 
 const API_ADRESI = "https://v3.football.api-sports.io";
@@ -81,6 +84,20 @@ class GunlukSinirHatasi extends Error {
   }
 }
 
+// Takımın adını Türkçe yazılışa çevirir ("Besiktas" -> "Beşiktaş"). Oyuncuların
+// takım adı ve takım adminlerinin sorumlu olduğu takım da birlikte güncellenir.
+async function takimiYenidenAdlandir(takim, yeniAd, mevcutlar) {
+  if (mevcutlar.some((t) => t !== takim && t.name === yeniAd)) {
+    console.warn(`  "${takim.name}" yeniden adlandırılamadı: "${yeniAd}" adında başka bir takım var.`);
+    return;
+  }
+  const eskiAd = takim.name;
+  await Player.updateMany({ team: eskiAd }, { $set: { team: yeniAd } });
+  await User.updateMany({ responsibleTeam: eskiAd }, { $set: { responsibleTeam: yeniAd } });
+  takim.name = yeniAd;
+  console.log(`  ${eskiAd} -> ${yeniAd}`);
+}
+
 // Puan tablosunu yazar; API takım kimliği -> bizdeki takım adı eşlemesini döndürür
 async function puanTablosunuYaz(ligId, sezon) {
   const satirlar = puanTablosunuCevir(
@@ -98,17 +115,19 @@ async function puanTablosunuYaz(ligId, sezon) {
   let guncellenen = 0;
 
   for (const satir of satirlar) {
-    const { apiId, name, ...skor } = satir;
+    const { apiId, name, apiAdi, ...skor } = satir;
     let takim =
       mevcutlar.find((t) => t.apiId === apiId) ||
-      mevcutlar.find((t) => isSameTeam(t.name, name));
+      mevcutlar.find((t) => isSameTeam(t.name, name) || isSameTeam(t.name, apiAdi));
 
     if (takim) {
-      Object.assign(takim, skor, { apiId }); // Elle girilmiş takımın adı korunur
+      if (takim.name !== name) await takimiYenidenAdlandir(takim, name, mevcutlar);
+      Object.assign(takim, skor, { apiId });
       await takim.save();
       guncellenen++;
     } else {
       takim = await Team.create({ name, apiId, ...skor });
+      mevcutlar.push(takim);
       eklenen++;
     }
     takimAdlari.set(apiId, takim.name);
@@ -123,7 +142,7 @@ async function puanTablosunuYaz(ligId, sezon) {
 async function oyunculariYaz(ligId, sezon, takimAdlari) {
   const mevcutlar = await Player.find();
   const islenenler = new Set(); // Transfer olan oyuncu iki takımda da çıkabilir
-  const sayac = { yeni: 0, guncellenen: 0, atlanan: 0 };
+  const sayac = { yeni: 0, guncellenen: 0, korunan: 0, atlanan: 0 };
   const takimlar = [...takimAdlari.entries()];
   let sira = baslangicTakimi;
 
@@ -165,12 +184,12 @@ async function oyunculariYaz(ligId, sezon, takimAdlari) {
   }
 
   console.log(
-    `Oyuncular: ${sayac.yeni} yeni, ${sayac.guncellenen} güncellendi, ${sayac.atlanan} atlandı.`,
+    `Oyuncular: ${sayac.yeni} yeni, ${sayac.guncellenen} güncellendi, ${sayac.korunan} elle düzenlendiği için korundu, ${sayac.atlanan} atlandı.`,
   );
 }
 
-async function oyuncuyuYaz(kayit, ligId, takimAdlari, mevcutlar, sayac) {
-  const cevrilen = oyuncuyuCevir(kayit, ligId);
+async function oyuncuyuYaz(apiKaydi, ligId, takimAdlari, mevcutlar, sayac) {
+  const cevrilen = oyuncuyuCevir(apiKaydi, ligId);
   const takimAdi = cevrilen && takimAdlari.get(cevrilen.apiTeamId);
   if (!cevrilen || !takimAdi) {
     sayac.atlanan++;
@@ -178,27 +197,21 @@ async function oyuncuyuYaz(kayit, ligId, takimAdlari, mevcutlar, sayac) {
   }
 
   const { apiId, apiTeamId, ...ham } = cevrilen;
-  const { veri: oyuncu, hata } = oyuncuVerisiniHazirla({ ...ham, team: takimAdi });
-  const sorun = hata || tutarlilikHatasi(oyuncu);
+  const { veri, hata } = oyuncuVerisiniHazirla({ ...ham, team: takimAdi });
+  const sorun = hata || tutarlilikHatasi(veri);
   if (sorun) {
     console.warn(`  Atlandı: ${ham.name} (${takimAdi}) - ${sorun}`);
     sayac.atlanan++;
     return;
   }
+  const oyuncu = mevkiDisiAlanlariTemizle(veri);
 
-  // Önce API kimliğiyle, yoksa aynı takımdaki aynı isimle (elle eklenmiş) eşleştir
-  const kayitli =
-    mevcutlar.find((p) => p.apiId === apiId) ||
-    mevcutlar.find(
-      (p) =>
-        !p.apiId &&
-        isSameTeam(p.name, oyuncu.name) &&
-        isSameTeam(p.team, oyuncu.team),
-    );
-
-  if (kayitli) {
-    Object.assign(kayitli, oyuncu, { apiId });
-    await kayitli.save();
+  const { islem, kayit } = oyuncuKarari(mevcutlar, oyuncu, apiId, isSameTeam);
+  if (islem === "koru") {
+    sayac.korunan++;
+  } else if (islem === "guncelle") {
+    Object.assign(kayit, oyuncu);
+    await kayit.save();
     sayac.guncellenen++;
   } else {
     mevcutlar.push(await Player.create({ ...oyuncu, apiId }));
