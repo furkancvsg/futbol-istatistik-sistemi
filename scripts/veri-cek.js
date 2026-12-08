@@ -6,6 +6,8 @@
 //   npm run veri-cek -- --sadece-tablo     -> sadece puan tablosu (1-2 istek)
 //   npm run veri-cek -- --sezon 2025       -> belirli bir sezon
 //   npm run veri-cek -- --takimdan 12      -> oyunculara 12. takımdan devam et
+//   npm run veri-cek -- --ara icardi       -> tek bir oyuncuyu isimle ara ve kaydet
+//                                             (ücretsiz planın 3 sayfa sınırına takılan oyuncular için)
 //
 // Ücretsiz plan sadece 2022-2024 sezonlarını ve en fazla 3 sayfayı verir; bu yüzden
 // oyuncular lig yerine takım takım çekilir (takım başına 1-2 istek).
@@ -42,6 +44,7 @@ const arguman = (ad) => {
 };
 const sadeceTablo = argumanlar.includes("--sadece-tablo");
 const baslangicTakimi = Number(arguman("--takimdan")) || 1;
+const aranan = (arguman("--ara") || "").trim();
 
 const bekle = (ms) => new Promise((r) => setTimeout(r, ms));
 let sonIstekZamani = 0;
@@ -98,6 +101,34 @@ async function takimiYenidenAdlandir(takim, yeniAd, mevcutlar) {
   await Player.updateMany({ team: eskiAd }, { $set: { team: yeniAd } });
   await User.updateMany({ responsibleTeam: eskiAd }, { $set: { responsibleTeam: yeniAd } });
   console.log(`  ${eskiAd} -> ${yeniAd}`);
+}
+
+// İsimle tek oyuncu arar (1 istek). Takımlar daha önce çekilmiş olmalı.
+async function oyuncuAra(ligId, sezon, isim) {
+  if (isim.length < 4) throw new Error("--ara için en az 4 harf yazın (API kuralı).");
+
+  const takimlar = await Team.find({ apiId: { $exists: true } });
+  if (takimlar.length === 0) {
+    throw new Error("Önce puan tablosunu çekin: npm run veri-cek -- --sezon " + sezon + " --sadece-tablo");
+  }
+  const takimAdlari = new Map(takimlar.map((t) => [t.apiId, t.name]));
+
+  const veri = await istek("/players", { league: ligId, season: sezon, search: isim });
+  const bulunanlar = veri.response || [];
+  if (bulunanlar.length === 0) {
+    console.log(`"${isim}" için ${sezon} sezonunda oyuncu bulunamadı.`);
+    return;
+  }
+
+  const mevcutlar = await Player.find();
+  const sayac = { yeni: 0, guncellenen: 0, korunan: 0, atlanan: 0 };
+  for (const kayit of bulunanlar) {
+    console.log(`  Bulundu: ${kayit.player.name}`);
+    await oyuncuyuYaz(kayit, ligId, takimAdlari, mevcutlar, sayac);
+  }
+  console.log(
+    `Oyuncular: ${sayac.yeni} yeni, ${sayac.guncellenen} güncellendi, ${sayac.korunan} korundu, ${sayac.atlanan} atlandı.`,
+  );
 }
 
 // Puan tablosunu yazar; API takım kimliği -> bizdeki takım adı eşlemesini döndürür
@@ -244,6 +275,8 @@ async function oyuncuyuYaz(apiKaydi, ligId, takimAdlari, mevcutlar, sayac) {
       sezon = sezon || lig.sezon;
       console.log(`${lig.ligAdi} (lig ${ligId}), sezon ${sezon}`);
     }
+
+    if (aranan) return await oyuncuAra(ligId, sezon, aranan);
 
     const takimAdlari = await puanTablosunuYaz(ligId, sezon);
     if (!sadeceTablo) await oyunculariYaz(ligId, sezon, takimAdlari);
