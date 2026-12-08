@@ -69,11 +69,11 @@ Puan tablosu ve oyuncu istatistikleri [API-Football](https://www.api-football.co
 ```bash
 npm run veri-cek -- --sadece-tablo   # sadece puan tablosu (2 istek)
 npm run veri-cek                     # puan tablosu + oyuncular
-npm run veri-cek -- --sezon 2025     # belirli bir sezon
+npm run veri-cek -- --sezon 2024     # belirli bir sezon
 ```
 
 - Komut tekrar çalıştırılınca kayıtları günceller, çoğaltmaz. Elle eklenen oyuncular silinmez; aynı takımda aynı isimde bir oyuncu varsa API verisiyle güncellenir.
-- Ücretsiz plan günde 100 istek verir; oyuncular sayfa sayfa (20'şer) çekilir. Hak biterse komut kaldığı sayfayı yazar, ertesi gün `--sayfa` ile devam edilir.
+- Ücretsiz plan yalnızca 2022-2024 sezonlarını açar (`--sezon 2024` = 2024-25), günde 100 istek ve en fazla 3 sayfa verir. Bu yüzden oyuncular takım takım çekilir; tüm lig yaklaşık 40 istek tutar. Hak biterse komut kaldığı takımı yazar, ertesi gün `--takimdan` ile devam edilir.
 - API'de olmayan alanlar (xG, kafa vuruşu, orta, uzun pas, top kazanma, gol yemeden biten maç) "Veri Yok" kalır. API bek/kanat ayrımı yapmadığı için mevkiler Kaleci, Defans, Orta Saha ve Forvet olarak gelir.
 
 ## Testler
