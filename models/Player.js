@@ -4,6 +4,8 @@ const playerSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true },
     team: { type: String, required: true },
+    // API-Football'dan çekilen oyuncuların kimliği (elle eklenenlerde boş)
+    apiId: { type: Number, index: true },
     position: {
       type: String,
       enum: ["Kaleci", "Defans", "Bek", "Orta Saha", "Kanat", "Forvet"],

@@ -1,0 +1,132 @@
+// API-Football (v3) cevaplarını bu projenin veri yapısına çeviren saf fonksiyonlar.
+// Ağ isteği yapmaz; bu yüzden örnek cevaplarla test edilebilir.
+// Belgeler: https://www.api-football.com/documentation-v3
+
+// API mevkileri -> bizim mevkiler. API bek/stoper ya da kanat/forvet ayrımı yapmaz.
+const MEVKI_ESLEME = {
+  Goalkeeper: "Kaleci",
+  Defender: "Defans",
+  Midfielder: "Orta Saha",
+  Attacker: "Forvet",
+};
+
+// Sayıya çevrilemeyen ya da boş değerler null olur ("Veri Yok")
+function sayi(deger) {
+  if (deger === undefined || deger === null || deger === "") return null;
+  const n = Number(String(deger).replace("%", "").trim());
+  return Number.isFinite(n) ? n : null;
+}
+
+function yuzde(pay, payda) {
+  const p = sayi(pay);
+  const t = sayi(payda);
+  if (p === null || !t) return null;
+  return Math.round((p / t) * 1000) / 10; // 1 ondalık
+}
+
+// passes.accuracy belgede net tanımlı değil: bazı uçlarda yüzde ("68%"),
+// bazılarında isabetli pas sayısı. 100'den büyükse sayı kabul edip yüzdeye çeviririz.
+function pasIsabeti(passes = {}) {
+  const ham = passes.accuracy;
+  const deger = sayi(ham);
+  if (deger === null) return null;
+  if (String(ham).includes("%") || deger <= 100) return deger;
+  return yuzde(deger, passes.total);
+}
+
+// /leagues?country=Turkey&type=league cevabından Süper Lig'i ve güncel sezonu bulur
+function superLigiBul(cevap) {
+  const kayitlar = (cevap && cevap.response) || [];
+  const lig = kayitlar.find((k) =>
+    /s[uü]per\s*lig/i.test((k.league && k.league.name) || ""),
+  );
+  if (!lig) return null;
+  const guncel = (lig.seasons || []).find((s) => s.current) || {};
+  return { ligId: lig.league.id, ligAdi: lig.league.name, sezon: guncel.year };
+}
+
+// /standings cevabı -> [{ apiId, name, o, g, b, m, ag, yg, av, p }]
+function puanTablosunuCevir(cevap) {
+  const lig = cevap && cevap.response && cevap.response[0];
+  const tablo = (lig && lig.league && lig.league.standings && lig.league.standings[0]) || [];
+  return tablo.map((satir) => {
+    const t = satir.all || {};
+    const goller = t.goals || {};
+    const ag = sayi(goller.for) || 0;
+    const yg = sayi(goller.against) || 0;
+    return {
+      apiId: satir.team.id,
+      name: satir.team.name,
+      o: sayi(t.played) || 0,
+      g: sayi(t.win) || 0,
+      b: sayi(t.draw) || 0,
+      m: sayi(t.lose) || 0,
+      ag,
+      yg,
+      av: ag - yg,
+      p: sayi(satir.points) || 0,
+    };
+  });
+}
+
+// /players cevabındaki tek bir kayıt -> bizim oyuncu verimiz (ya da null).
+// ligId: sadece bu ligdeki istatistikler alınır. Sezon içinde transfer olan oyuncunun
+// aynı ligde iki takımı olabilir; en çok maça çıktığı takım alınır.
+function oyuncuyuCevir(kayit, ligId) {
+  const istatistikler = ((kayit && kayit.statistics) || []).filter(
+    (s) => s.league && s.league.id === ligId,
+  );
+  if (istatistikler.length === 0) return null;
+
+  const s = istatistikler.reduce((enIyi, x) =>
+    (sayi(x.games && x.games.appearences) || 0) >
+    (sayi(enIyi.games && enIyi.games.appearences) || 0)
+      ? x
+      : enIyi,
+  );
+
+  const games = s.games || {};
+  const mac = sayi(games.appearences);
+  if (!mac) return null; // Hiç oynamamış (sadece kadroda) oyuncuları alma
+
+  const position = MEVKI_ESLEME[games.position];
+  if (!position) return null;
+
+  const goals = s.goals || {};
+  const shots = s.shots || {};
+  const passes = s.passes || {};
+  const tackles = s.tackles || {};
+  const duels = s.duels || {};
+  const dribbles = s.dribbles || {};
+  const fouls = s.fouls || {};
+  const kaleci = position === "Kaleci";
+
+  return {
+    apiId: kayit.player.id,
+    name: kayit.player.name,
+    apiTeamId: s.team && s.team.id,
+    position,
+    totalMatches: mac,
+    starts11: sayi(games.lineups),
+    goals: kaleci ? null : sayi(goals.total),
+    assists: kaleci ? null : sayi(goals.assists),
+    shotsOnTarget: kaleci ? null : sayi(shots.on),
+    keyPasses: kaleci ? null : sayi(passes.key),
+    passAccuracy: kaleci ? null : pasIsabeti(passes),
+    tackles: kaleci ? null : sayi(tackles.total),
+    interceptions: kaleci ? null : sayi(tackles.interceptions),
+    duelsWon: kaleci ? null : yuzde(duels.won, duels.total),
+    dribbles: kaleci ? null : sayi(dribbles.success),
+    foulsCommitted: kaleci ? null : sayi(fouls.committed),
+    saves: kaleci ? sayi(goals.saves) : null,
+    goalsConceded: kaleci ? sayi(goals.conceded) : null,
+  };
+}
+
+module.exports = {
+  MEVKI_ESLEME,
+  superLigiBul,
+  puanTablosunuCevir,
+  oyuncuyuCevir,
+  pasIsabeti,
+};
