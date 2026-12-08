@@ -168,14 +168,19 @@ async function register() {
   const name = document.getElementById("reg-name").value.trim();
   const email = document.getElementById("reg-email").value.trim();
   const password = document.getElementById("reg-password").value;
+  const passwordConfirm = document.getElementById("reg-password2").value;
 
-  if (!name || !email || !password) return bildir("Lütfen tüm alanları doldurun.", "hata");
+  if (!name || !email || !password || !passwordConfirm) {
+    return bildir("Lütfen tüm alanları doldurun.", "hata");
+  }
+  if (password.length < 6) return bildir("Şifre en az 6 karakter olmalı.", "hata");
+  if (password !== passwordConfirm) return bildir("Şifreler aynı değil.", "hata");
 
   try {
     const res = await fetch("/api/auth/register", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, email, password }),
+      body: JSON.stringify({ name, email, password, passwordConfirm }),
     });
     if (!res.ok) return bildir(await hataMesaji(res, "Kayıt yapılamadı."), "hata");
 

@@ -42,6 +42,7 @@ const requireRole = require("../middlewares/requireRole");
  *               name: { type: string, example: furkan }
  *               email: { type: string, example: furkan@ornek.com }
  *               password: { type: string, minLength: 6, example: gizli123 }
+ *               passwordConfirm: { type: string, description: "Şifre tekrarı; gönderilirse password ile aynı olmalı" }
  *     responses:
  *       201: { description: Kayıt oluşturuldu }
  *       400: { description: "Eksik alan, kısa şifre veya kayıtlı e-posta/kullanıcı adı" }
