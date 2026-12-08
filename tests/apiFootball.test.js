@@ -213,3 +213,15 @@ describe("mevkiDisiAlanlariTemizle", () => {
     expect(sonuc.keyPasses).toBeNull();
   });
 });
+
+describe("mevki eşleme", () => {
+  it("API'nin forvet için kullandığı her yazımı Forvet'e çevirmeli", () => {
+    for (const position of ["Attacker", "Forward", "F"]) {
+      const sonuc = oyuncuyuCevir(
+        oyuncuKaydi({ stats: [istatistik({ games: { appearences: 7, lineups: 7, position } })] }),
+        SUPER_LIG,
+      );
+      expect(sonuc && sonuc.position).toBe("Forvet");
+    }
+  });
+});

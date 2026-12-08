@@ -3,11 +3,18 @@
 // Belgeler: https://www.api-football.com/documentation-v3
 
 // API mevkileri -> bizim mevkiler. API bek/stoper ya da kanat/forvet ayrımı yapmaz.
+// API aynı mevkiyi farklı uçlarda farklı yazıyor: forvet bazen "Attacker", bazen
+// "Forward"; maç kadrolarında tek harf (G, D, M, F). Hepsi tanınmalı.
 const MEVKI_ESLEME = {
   Goalkeeper: "Kaleci",
+  G: "Kaleci",
   Defender: "Defans",
+  D: "Defans",
   Midfielder: "Orta Saha",
+  M: "Orta Saha",
   Attacker: "Forvet",
+  Forward: "Forvet",
+  F: "Forvet",
 };
 
 // API takım adlarını Türkçe yazılışa çevirir. Listede olmayan ad olduğu gibi kalır.
