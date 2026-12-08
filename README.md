@@ -62,6 +62,20 @@ npm run kurucu -- ornek@mail.com
 
 **Veritabanını sıfırlamak:** `npm run db:sifirla` bağlı veritabanını ve kayıt sayılarını gösterir; `npm run db:sifirla -- --evet` hepsini siler.
 
+## Gerçek Süper Lig verisi (API-Football)
+
+Puan tablosu ve oyuncu istatistikleri [API-Football](https://www.api-football.com/)'dan çekilebilir. Ücretsiz hesabın anahtarını `.env` dosyasına `API_FOOTBALL_KEY=...` olarak ekleyin.
+
+```bash
+npm run veri-cek -- --sadece-tablo   # sadece puan tablosu (2 istek)
+npm run veri-cek                     # puan tablosu + oyuncular
+npm run veri-cek -- --sezon 2025     # belirli bir sezon
+```
+
+- Komut tekrar çalıştırılınca kayıtları günceller, çoğaltmaz. Elle eklenen oyuncular silinmez; aynı takımda aynı isimde bir oyuncu varsa API verisiyle güncellenir.
+- Ücretsiz plan günde 100 istek verir; oyuncular sayfa sayfa (20'şer) çekilir. Hak biterse komut kaldığı sayfayı yazar, ertesi gün `--sayfa` ile devam edilir.
+- API'de olmayan alanlar (xG, kafa vuruşu, orta, uzun pas, top kazanma, gol yemeden biten maç) "Veri Yok" kalır. API bek/kanat ayrımı yapmadığı için mevkiler Kaleci, Defans, Orta Saha ve Forvet olarak gelir.
+
 ## Testler
 
 ```bash

@@ -7,7 +7,8 @@
     "start": "node app.js",
     "test": "jest",
     "db:sifirla": "node scripts/db-sifirla.js",
-    "kurucu": "node scripts/kurucu-yap.js"
+    "kurucu": "node scripts/kurucu-yap.js",
+    "veri-cek": "node scripts/veri-cek.js"
   },
   "keywords": [],
   "author": "",
