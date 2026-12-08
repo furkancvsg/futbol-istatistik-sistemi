@@ -21,7 +21,6 @@ const ISTATISTIK_ALANLARI = {
   duelsWon: "İkili Mücadele %",
   ballRecoveries: "Top Kazanma",
   longPassAccuracy: "Uzun Pas %",
-  blockedShots: "Engellenen Şut",
   saves: "Kurtarış",
   cleanSheets: "Gol Yememe",
   goalsConceded: "Yenilen Gol",

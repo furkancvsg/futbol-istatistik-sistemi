@@ -15,7 +15,8 @@ Süper Lig takımlarının puan durumunu ve oyuncuların mevkiye özel istatisti
 - **Yönetici yönetimi:** Kurucu Admin, adminlerin sorumlu olduğu takımı değiştirebilir veya yetkilerini kaldırabilir. Rol her istekte veritabanından okunduğu için değişiklik anında geçerli olur.
 - **Mevkiye özel istatistikler:** Kaleci (kurtarış, gol yememe), defans ve bek (top kapma, pas arası), orta saha ve kanat (kilit pas, pas isabeti, orta, çalım), forvet (gol, asist, xG).
 - **Puan tablosu:** Takımlar puan ve averaja göre sıralanır; bir takıma tıklayınca oyuncuları listelenir, filtrelenir ve sıralanır.
-- **API dokümantasyonu:** Swagger UI (`/api-docs`).
+- **API dokümantasyonu:** Swagger UI (`/api-docs`); 17 endpoint, istek/cevap şemaları ve JWT ile denenebilir.
+- **Veri doğrulama:** Negatif istatistik, %100'ü aşan yüzde, toplam maçtan fazla 11 başlama ve ligde olmayan takım reddedilir.
 - **Testler:** Jest ve mock nesnelerle controller ve middleware testleri.
 
 ## Roller
@@ -53,7 +54,13 @@ Uygulama `http://localhost:3000`, API dokümantasyonu `http://localhost:3000/api
 | `JWT_SECRET` | Token imzalamak için uzun, rastgele bir anahtar |
 | `PORT` | Sunucu portu (varsayılan 3000) |
 
-**İlk Kurucu Admin:** Güvenlik nedeniyle kayıt formundan Kurucu Admin olunamaz. Normal bir hesapla kayıt olduktan sonra MongoDB'de o kullanıcının `role` alanını `"Kurucu Admin"` yapın.
+**İlk Kurucu Admin:** Güvenlik nedeniyle kayıt formundan Kurucu Admin olunamaz. Sitede normal bir hesapla kayıt olun, sonra:
+
+```bash
+npm run kurucu -- ornek@mail.com
+```
+
+**Veritabanını sıfırlamak:** `npm run db:sifirla` bağlı veritabanını ve kayıt sayılarını gösterir; `npm run db:sifirla -- --evet` hepsini siler.
 
 ## Testler
 
@@ -88,7 +95,8 @@ npm test
 ```
 app.js              Sunucu, Swagger ve MongoDB bağlantısı
 config/             JWT ayarları
-utils/              Ortak yardımcılar (takım ismi karşılaştırma)
+utils/              Ortak yardımcılar (takım adı karşılaştırma, oyuncu verisi doğrulama)
+scripts/            Geliştirme komutları (veritabanı sıfırlama, Kurucu Admin atama)
 controllers/        İş mantığı (auth, oyuncu, takım)
 middlewares/        authMiddleware (JWT doğrulama), requireRole (rol kontrolü)
 models/             Mongoose şemaları (User, Player, Team)

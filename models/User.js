@@ -11,7 +11,6 @@ const userSchema = new mongoose.Schema({
   },
   responsibleTeam: { type: String, default: "" }, // Örn: "Galatasaray", "Fenerbahçe" veya boş (Süper Admin için)
   adminRequested: { type: Boolean, default: false },
-  adminApproved: { type: Boolean, default: false },
   adminReason: { type: String, default: "" },
 });
 

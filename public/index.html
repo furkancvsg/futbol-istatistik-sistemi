@@ -303,8 +303,11 @@
           class="card mt-4 shadow-sm"
           style="display: none; border: 1px solid #ffc107"
         >
-          <div class="card-header bg-warning text-dark fw-bold">
-            👑 Yönetici / Mod Başvuru Merkezi
+          <div
+            class="card-header bg-warning text-dark fw-bold d-flex justify-content-between align-items-center"
+          >
+            <span>👑 Yönetici / Mod Başvuru Merkezi</span>
+            <span id="request-status-badge"></span>
           </div>
           <div class="card-body" style="background-color: #fff">
             <p class="small text-muted">
@@ -458,16 +461,17 @@
                 class="form-select form-select-sm"
                 onchange="onPositionChange()"
               >
-                <option value="Forvet">Forvet</option>
-                <option value="Kanat">Kanat</option>
-                <option value="Orta Saha">Orta Saha</option>
-                <option value="Bek">Bek</option>
-                <option value="Defans">Defans</option>
                 <option value="Kaleci">Kaleci</option>
+                <option value="Defans">Defans</option>
+                <option value="Bek">Bek</option>
+                <option value="Orta Saha">Orta Saha</option>
+                <option value="Kanat">Kanat</option>
+                <option value="Forvet">Forvet</option>
               </select>
             </div>
-            <div class="col-md-2" id="admin-actions">
+            <div class="col-md-2">
               <button
+                id="player-save-btn"
                 onclick="addPlayer()"
                 class="btn btn-primary btn-sm w-100 fw-bold shadow-sm"
               >

@@ -171,14 +171,3 @@ exports.deletePlayer = async (req, res) => {
       .json({ error: "Sistem hatası. Silme işlemi gerçekleştirilemedi." });
   }
 };
-
-// 5. VERİTABANINDAKİ BENZERSİZ TAKIMLARI GETİR
-exports.getDistinctTeams = async (req, res) => {
-  try {
-    const teams = await Player.distinct("team");
-    res.status(200).json(teams);
-  } catch (error) {
-    console.error("Takımlar getirilemedi:", error);
-    res.status(500).json({ error: "Takım listesi alınamadı." });
-  }
-};

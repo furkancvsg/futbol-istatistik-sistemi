@@ -72,7 +72,7 @@ exports.register = async (req, res) => {
     if (userByName) {
       return res
         .status(400)
-        .json({ error: "Bu kullanıcı adı sistemde zaten alınmış bro!" });
+        .json({ error: "Bu kullanıcı adı zaten alınmış." });
     }
 
     // 4. SIFIRDAN YENİ KAYIT OLAN USER SENARYOSU
@@ -85,7 +85,6 @@ exports.register = async (req, res) => {
       password: hashedPassword,
       role: "Kullanıcı",
       adminRequested: requestAdmin ? true : false,
-      adminApproved: false,
       responsibleTeam: requestAdmin ? talepEdilenTakim : "",
       adminReason: requestAdmin ? adminReason : "",
     });
@@ -95,10 +94,10 @@ exports.register = async (req, res) => {
     return res.status(201).json({
       message: requestAdmin
         ? "Kullanıcı başarıyla oluşturuldu! Kurucu Admin onayı bekleniyor."
-        : "Kaydınız başarıyla tamamlandı kanka! Giriş yapabilirsiniz. 🎉",
+        : "Kaydınız tamamlandı. Giriş yapabilirsiniz. 🎉",
     });
   } catch (error) {
-    console.error("🚨 FURKAN KANKAMIN KAYIT HATASI:", error);
+    console.error("Kayıt hatası:", error);
     return res
       .status(500)
       .json({ error: "Kayıt sırasında teknik bir hata oluştu." });
@@ -125,16 +124,11 @@ exports.login = async (req, res) => {
       return res.status(400).json({ error: "E-posta veya şifre hatalı!" });
     }
 
-    const token = jwt.sign(
-      {
-        id: user._id,
-        role: user.role,
-        username: user.username,
-        responsibleTeam: user.responsibleTeam,
-      },
-      getJwtSecret(),
-      { expiresIn: "1d" },
-    );
+    // Token sadece kullanıcı kimliğini taşır: rol ve takım her istekte
+    // veritabanından okunduğu için token'a yazılmaz (bkz. authMiddleware).
+    const token = jwt.sign({ id: user._id }, getJwtSecret(), {
+      expiresIn: "1d",
+    });
 
     res.status(200).json({
       token,
@@ -162,7 +156,7 @@ exports.getPendingAdmins = async (req, res) => {
   }
 };
 
-// 4. ADMİNLİK BAŞVURUSUNU ONAYLA (👑 HATA TAMAMEN DÜZELTİLDİ BRO)
+// 4. ADMİNLİK BAŞVURUSUNU ONAYLA
 exports.approveAdmin = async (req, res) => {
   try {
     const { userId } = req.params;
@@ -199,8 +193,7 @@ exports.approveAdmin = async (req, res) => {
     }
 
     user.role = targetRole;
-    user.adminApproved = true;
-    user.adminRequested = false; // Talebi listeden düşürdük kanka
+    user.adminRequested = false; // Talebi listeden düşürdük
 
     // Değişiklikleri Mongoose'a zorla işaretletiyoruz
     user.markModified("role");
@@ -216,7 +209,7 @@ exports.approveAdmin = async (req, res) => {
   }
 };
 
-// 5. ADMİNLİK BAŞVURUSUNU REDDET (Akıllı Sürüm: Hesabı silmez, sadece talebi temizler kanka)
+// 5. ADMİNLİK BAŞVURUSUNU REDDET (hesabı silmez, sadece başvuruyu temizler)
 exports.rejectAdmin = async (req, res) => {
   try {
     const { userId } = req.params;
@@ -226,7 +219,7 @@ exports.rejectAdmin = async (req, res) => {
       return res.status(404).json({ error: "Bekleyen başvuru bulunamadı!" });
     }
 
-    // Adamın düz kullanıcı hesabını silmek yerine sadece başvurusunu sıfırlıyoruz bro
+    // Adamın düz kullanıcı hesabını silmek yerine sadece başvurusunu sıfırlıyoruz
     user.adminRequested = false;
     user.adminReason = "";
     user.responsibleTeam = "";
@@ -260,7 +253,7 @@ exports.updateAdminTeam = async (req, res) => {
     const { userId } = req.params;
     const { newTeam } = req.body; // Frontend'den (modal-new-team-select) gelen değer
 
-    // 1. Önce güncellenecek kullanıcıyı veritabanından çekiyoruz kanka
+    // 1. Önce güncellenecek kullanıcıyı veritabanından çekiyoruz
     const user = await User.findById(userId);
 
     // Sadece aktif Takım Admini / Süper Admin hesapları düzenlenebilir
@@ -271,7 +264,7 @@ exports.updateAdminTeam = async (req, res) => {
         .json({ error: "Güncellenmek istenen yönetici kaydı bulunamadı." });
     }
 
-    // 🚨 İŞTE SÜPER ADMİN GEÇİŞ SİHİRBAZI BURASI KANKA:
+    // Takım seçilmezse kullanıcı tüm takımlardan sorumlu Süper Admin olur
     if (newTeam === "" || newTeam === null || newTeam === undefined) {
       // Kurucu "Tüm Takımlar (Genel Yönetim)" seçeneğini seçtiyse takım alanını boşalt ve SÜPER ADMİN yap!
       user.responsibleTeam = "";
@@ -292,7 +285,7 @@ exports.updateAdminTeam = async (req, res) => {
     user.markModified("responsibleTeam");
     user.markModified("role");
 
-    // Değişiklikleri veritabanına aslanlar gibi kaydediyoruz bro
+    // Değişiklikleri veritabanına aslanlar gibi kaydediyoruz
     await user.save();
 
     res.status(200).json({
@@ -320,10 +313,9 @@ exports.removeAdmin = async (req, res) => {
       return res.status(404).json({ error: "Yönetici kaydı bulunamadı." });
     }
 
-    // Yetki iptalinde adamı komple silmek yerine rolünü tekrar Kullanıcı yapıyoruz kanka
+    // Yetki iptalinde adamı komple silmek yerine rolünü tekrar Kullanıcı yapıyoruz
     user.role = "Kullanıcı";
     user.responsibleTeam = "";
-    user.adminApproved = false;
     await user.save();
 
     res.status(200).json({
@@ -340,7 +332,7 @@ exports.removeAdmin = async (req, res) => {
 // 👑 YENİ NESİL PANEL BAŞVURU SİSTEMİ (SAHTE E-POSTALARA SON!)
 exports.sendPanelRequest = async (req, res) => {
   try {
-    // req.user, authMiddleware üzerinden token'dan çözülen giriş yapmış gerçek adamdır kanka
+    // req.user, authMiddleware üzerinden token'dan çözülen giriş yapmış gerçek adamdır
     const userId = req.user.id;
     const adminReason = (req.body.adminReason || "").toString().trim();
     const { requestedTeam } = req.body;
@@ -358,13 +350,13 @@ exports.sendPanelRequest = async (req, res) => {
     if (user.role !== "Kullanıcı") {
       return res
         .status(400)
-        .json({ error: "Zaten aktif bir yöneticiliğiniz var bro!" });
+        .json({ error: "Zaten aktif bir yöneticiliğiniz var." });
     }
 
     // 2. Zaten onay bekleyen bir isteği varsa engelle
     if (user.adminRequested) {
       return res.status(400).json({
-        error: `Zaten onay bekleyen bir (${user.responsibleTeam}) başvurunuz var kanka! Yenisini atamazsın.`,
+        error: `Zaten onay bekleyen bir (${user.responsibleTeam}) başvurunuz var. Sonuçlanmadan yenisini gönderemezsiniz.`,
       });
     }
 
@@ -388,7 +380,7 @@ exports.sendPanelRequest = async (req, res) => {
     });
   } catch (error) {
     console.error("Panel Başvuru Hatası:", error);
-    return res.status(500).json({ error: "Sistem hatası oluştu bro." });
+    return res.status(500).json({ error: "Sistem hatası oluştu." });
   }
 };
 
