@@ -283,3 +283,12 @@ describe("Yetki ve kayıt", () => {
     expect(olusan.responsibleTeam).toBeUndefined();
   });
 });
+
+describe("normalizeTeam", () => {
+  it("Türkçe ve diğer aksanlı harfleri aynı biçime getirmeli", () => {
+    const { normalizeTeam } = require("../utils/takim");
+    expect(normalizeTeam("Edin Džeko")).toBe("edindzeko");
+    expect(normalizeTeam("Dušan Tadić")).toBe("dusantadic");
+    expect(normalizeTeam("İstanbul Başakşehir")).toBe("istanbulbasaksehir");
+  });
+});

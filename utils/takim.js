@@ -16,6 +16,10 @@ function normalizeTeam(metin) {
     .replace(/ı/g, "i")
     .replace(/ö/g, "o")
     .replace(/ç/g, "c")
+    .replace(/đ/g, "d")
+    // Diğer aksanlı harfler (Džeko, Sánchez, Tadić): harfi aksanından ayırıp aksanı at
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9]/g, "");
 }
 
