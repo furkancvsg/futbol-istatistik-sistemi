@@ -25,7 +25,7 @@ const SIFRE_MIN_UZUNLUK = 6;
 // kullanıcı panelinden (/send-panel-request) yapılır; tek yol, tek kontrol.
 exports.register = async (req, res) => {
   try {
-    const { password } = req.body;
+    const { password, passwordConfirm } = req.body;
     const name = (req.body.name || "").toString().trim();
     const email = epostaDuzenle(req.body.email);
 
@@ -37,6 +37,11 @@ exports.register = async (req, res) => {
       return res.status(400).json({
         error: `Şifre en az ${SIFRE_MIN_UZUNLUK} karakter olmalıdır.`,
       });
+    }
+
+    // Şifre tekrarı gönderildiyse sunucu da kontrol eder (istek elle de atılabilir)
+    if (passwordConfirm !== undefined && passwordConfirm !== password) {
+      return res.status(400).json({ error: "Şifreler aynı değil." });
     }
 
     if (await epostaIleBul(email)) {

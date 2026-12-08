@@ -292,3 +292,18 @@ describe("normalizeTeam", () => {
     expect(normalizeTeam("İstanbul Başakşehir")).toBe("istanbulbasaksehir");
   });
 });
+
+describe("register şifre tekrarı", () => {
+  it("şifre tekrarı farklıysa kaydı reddetmeli", async () => {
+    const authController = require("../controllers/authController");
+    const res = httpMocks.createResponse();
+    await authController.register(
+      httpMocks.createRequest({
+        body: { name: "ali", email: "ali@b.com", password: "123456", passwordConfirm: "123457" },
+      }),
+      res,
+    );
+    expect(res.statusCode).toBe(400);
+    expect(res._getJSONData().error).toMatch(/aynı değil/);
+  });
+});
