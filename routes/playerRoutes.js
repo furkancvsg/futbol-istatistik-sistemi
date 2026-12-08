@@ -18,12 +18,12 @@ const requireRole = require("../middlewares/requireRole");
  *       type: object
  *       required: [name, team, position]
  *       properties:
- *         name: { type: string, example: Mauro Icardi }
+ *         name: { type: string, example: Deneme Oyuncu }
  *         team: { type: string, description: Ligde kayıtlı bir takım, example: Galatasaray }
- *         position: { type: string, enum: [Kaleci, Defans, Bek, Orta Saha, Kanat, Forvet] }
- *         totalMatches: { type: integer, minimum: 0, nullable: true }
- *         starts11: { type: integer, minimum: 0, nullable: true, description: totalMatches'tan büyük olamaz }
- *         goals: { type: integer, minimum: 0, nullable: true }
+ *         position: { type: string, enum: [Kaleci, Defans, Bek, Orta Saha, Kanat, Forvet], example: Forvet }
+ *         totalMatches: { type: integer, minimum: 0, nullable: true, example: 10 }
+ *         starts11: { type: integer, minimum: 0, nullable: true, example: 8, description: totalMatches'tan büyük olamaz }
+ *         goals: { type: integer, minimum: 0, nullable: true, example: 3 }
  *         assists: { type: integer, minimum: 0, nullable: true }
  *         xG: { type: number, minimum: 0, nullable: true }
  *         shotsOnTarget: { type: integer, minimum: 0, nullable: true }
