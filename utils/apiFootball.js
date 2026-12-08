@@ -10,6 +10,33 @@ const MEVKI_ESLEME = {
   Attacker: "Forvet",
 };
 
+// API takım adlarını Türkçe yazılışa çevirir. Listede olmayan ad olduğu gibi kalır.
+const TAKIM_ADLARI = {
+  Besiktas: "Beşiktaş",
+  Fenerbahce: "Fenerbahçe",
+  "Istanbul Basaksehir": "Başakşehir",
+  Basaksehir: "Başakşehir",
+  Goztepe: "Göztepe",
+  Kasimpasa: "Kasımpaşa",
+  Eyupspor: "Eyüpspor",
+  "Gazişehir Gaziantep": "Gaziantep FK",
+  "Gaziantep FK": "Gaziantep FK",
+  "BB Bodrumspor": "Bodrum FK",
+  "Caykur Rizespor": "Çaykur Rizespor",
+  Ankaragucu: "Ankaragücü",
+  "MKE Ankaragucu": "Ankaragücü",
+  Karagumruk: "Fatih Karagümrük",
+  "Fatih Karagumruk": "Fatih Karagümrük",
+  Istanbulspor: "İstanbulspor",
+  Umraniyespor: "Ümraniyespor",
+  Genclerbirligi: "Gençlerbirliği",
+  Kocaelispor: "Kocaelispor",
+};
+
+function turkceTakimAdi(apiAdi) {
+  return TAKIM_ADLARI[apiAdi] || apiAdi;
+}
+
 // Sayıya çevrilemeyen ya da boş değerler null olur ("Veri Yok")
 function sayi(deger) {
   if (deger === undefined || deger === null || deger === "") return null;
@@ -56,7 +83,8 @@ function puanTablosunuCevir(cevap) {
     const yg = sayi(goller.against) || 0;
     return {
       apiId: satir.team.id,
-      name: satir.team.name,
+      name: turkceTakimAdi(satir.team.name),
+      apiAdi: satir.team.name,
       o: sayi(t.played) || 0,
       g: sayi(t.win) || 0,
       b: sayi(t.draw) || 0,
@@ -123,8 +151,28 @@ function oyuncuyuCevir(kayit, ligId) {
   };
 }
 
+// Veri çekmede bir oyuncu için ne yapılacağına karar verir:
+//   ekle     -> sistemde yok
+//   guncelle -> API'den gelmiş ve kimse elle düzenlememiş
+//   koru     -> admin elle eklemiş ya da düzenlemiş; üzerine yazılmaz
+function oyuncuKarari(mevcutlar, oyuncu, apiId, isSameTeam) {
+  const kayit =
+    mevcutlar.find((p) => p.apiId === apiId) ||
+    mevcutlar.find(
+      (p) =>
+        !p.apiId &&
+        isSameTeam(p.name, oyuncu.name) &&
+        isSameTeam(p.team, oyuncu.team),
+    );
+  if (!kayit) return { islem: "ekle" };
+  if (kayit.elleDuzenlendi || !kayit.apiId) return { islem: "koru", kayit };
+  return { islem: "guncelle", kayit };
+}
+
 module.exports = {
   MEVKI_ESLEME,
+  turkceTakimAdi,
+  oyuncuKarari,
   superLigiBul,
   puanTablosunuCevir,
   oyuncuyuCevir,

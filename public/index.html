@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Futbol İstatistik ve Performans Analiz Sistemi</title>
+    <title>Süper Lig Scout · Performans Analiz Sistemi</title>
     <link
       href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
       rel="stylesheet"
@@ -16,559 +16,670 @@
     />
 
     <style>
+      :root {
+        --lacivert: #0b1626;
+        --lacivert-2: #13233a;
+        --cizgi: #e5e9f0;
+        --zemin: #f3f5f9;
+        --metin: #0f1b2d;
+        --soluk: #64748b;
+        --yesil: #12a150;
+        --yesil-acik: #e8f7ee;
+        --mavi: #2563eb;
+        --mavi-acik: #eaf1ff;
+        --kirmizi: #dc2626;
+        --sari: #f5b301;
+        --golge: 0 1px 2px rgba(15, 27, 45, 0.04), 0 4px 16px rgba(15, 27, 45, 0.06);
+      }
       body {
-        font-family: "Inter", sans-serif;
-        background-color: #f4f6f9;
-        color: #1e293b;
+        font-family: "Inter", system-ui, sans-serif;
+        background: var(--zemin);
+        color: var(--metin);
+        font-size: 14px;
       }
-      /* FBref Temalı Üst Menü */
-      .navbar-custom {
-        background-color: #0b1f33 !important;
-        border-bottom: 3px solid #1a365d;
-        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+      .tabular { font-variant-numeric: tabular-nums; }
+
+      /* Üst menü */
+      .ust-menu {
+        background: var(--lacivert);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
       }
-      .navbar-brand-custom {
+      .logo {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: #fff;
         font-weight: 800;
-        letter-spacing: -0.5px;
-        color: #ffffff !important;
+        font-size: 18px;
+        letter-spacing: -0.3px;
       }
-      /* Kart Tasarımları */
-      .card-custom {
-        border: none;
-        border-radius: 12px;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
-        background-color: #ffffff;
-        transition: transform 0.2s;
+      .logo-isaret {
+        width: 30px;
+        height: 30px;
+        border-radius: 8px;
+        background: linear-gradient(135deg, var(--yesil), #0b7a3b);
+        display: grid;
+        place-items: center;
       }
-      .card-header-custom {
+      .logo small { color: #8aa0bd; font-weight: 500; font-size: 13px; }
+      .kullanici-cip {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: #cbd5e1;
+        font-size: 13px;
+      }
+      .kullanici-cip .avatar {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        background: var(--lacivert-2);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        display: grid;
+        place-items: center;
+        color: #fff;
         font-weight: 700;
-        color: #0b1f33;
-        border-bottom: 2px solid #f1f5f9;
-      }
-      /* Giriş ve Kayıt Panelleri */
-      .auth-card {
-        border-top: 5px solid #0d6efd;
-      }
-      /* Tablo Güzelleştirmeleri */
-      .table-custom-thead {
-        background-color: #0b1f33;
-        color: #ffffff;
-      }
-      .table-custom-thead th {
-        font-weight: 600;
-        text-transform: uppercase;
         font-size: 12px;
-        letter-spacing: 0.5px;
-        padding: 12px 8px;
       }
-      /* Kurucu Admin Paneli Özel Sınır */
-      .creator-card {
-        border: 2px solid #6366f1 !important;
-        border-left: 6px solid #6366f1 !important;
+      .rol-rozet {
+        font-size: 11px;
+        font-weight: 600;
+        padding: 3px 9px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.08);
+        color: #e2e8f0;
+      }
+      .rol-rozet.kurucu { background: rgba(245, 179, 1, 0.16); color: #fcd34d; }
+      .rol-rozet.super { background: rgba(18, 161, 80, 0.18); color: #6ee7a0; }
+      .rol-rozet.admin { background: rgba(37, 99, 235, 0.22); color: #9dbbff; }
+      .btn-cikis {
+        color: #cbd5e1;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .btn-cikis:hover { color: #fff; border-color: rgba(255, 255, 255, 0.35); }
+
+      /* Kartlar */
+      .kart {
+        background: #fff;
+        border: 1px solid var(--cizgi);
+        border-radius: 14px;
+        box-shadow: var(--golge);
+      }
+      .kart-baslik {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 12px;
+        padding: 18px 20px 12px;
+      }
+      .kart-baslik h2 { font-size: 17px; font-weight: 700; margin: 0; }
+      .kart-baslik p { color: var(--soluk); font-size: 13px; margin: 2px 0 0; }
+      .kart-govde { padding: 0 20px 20px; }
+      .etiket {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.6px;
+        text-transform: uppercase;
+        color: var(--soluk);
+      }
+
+      /* Giriş ekranı */
+      .giris-sarmal {
+        min-height: calc(100vh - 140px);
+        display: grid;
+        grid-template-columns: 1.1fr 1fr;
+        border-radius: 18px;
+        overflow: hidden;
+        box-shadow: var(--golge);
+        border: 1px solid var(--cizgi);
+        background: #fff;
+      }
+      .giris-tanitim {
+        background:
+          radial-gradient(circle at 85% 15%, rgba(18, 161, 80, 0.35), transparent 45%),
+          linear-gradient(160deg, var(--lacivert) 0%, var(--lacivert-2) 100%);
+        color: #fff;
+        padding: 56px 48px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        position: relative;
+      }
+      .giris-tanitim::after {
+        /* Saha çizgileri */
+        content: "";
+        position: absolute;
+        right: -90px;
+        bottom: -90px;
+        width: 320px;
+        height: 320px;
+        border: 2px solid rgba(255, 255, 255, 0.07);
+        border-radius: 50%;
+      }
+      .giris-tanitim h1 { font-size: 34px; font-weight: 800; letter-spacing: -0.8px; line-height: 1.15; }
+      .giris-tanitim p { color: #a9bbd3; font-size: 15px; max-width: 420px; }
+      .ozellik { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 16px; }
+      .ozellik-nokta {
+        flex: none;
+        width: 26px;
+        height: 26px;
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.08);
+        display: grid;
+        place-items: center;
+        color: #6ee7a0;
+        font-weight: 800;
+        font-size: 12px;
+      }
+      .ozellik strong { display: block; font-size: 14px; }
+      .ozellik span { color: #a9bbd3; font-size: 13px; }
+      .giris-form { padding: 56px 48px; display: flex; flex-direction: column; justify-content: center; }
+      .giris-form h3 { font-weight: 800; letter-spacing: -0.4px; }
+      .form-control, .form-select { border-color: #d7dde7; border-radius: 9px; font-size: 14px; }
+      .form-control:focus, .form-select:focus { border-color: var(--mavi); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12); }
+      .form-label { font-size: 12px; font-weight: 600; color: #475569; margin-bottom: 4px; }
+      .btn { border-radius: 9px; font-weight: 600; }
+      .btn-ana { background: var(--lacivert); color: #fff; }
+      .btn-ana:hover { background: var(--lacivert-2); color: #fff; }
+      .btn-yesil { background: var(--yesil); color: #fff; }
+      .btn-yesil:hover { background: #0e8a44; color: #fff; }
+      @media (max-width: 900px) {
+        .giris-sarmal { grid-template-columns: 1fr; }
+        .giris-tanitim { padding: 32px 28px; }
+        .giris-form { padding: 32px 28px; }
+      }
+
+      /* Özet kutuları */
+      .ozet {
+        padding: 16px 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        height: 100%;
+      }
+      .ozet-deger { font-size: 26px; font-weight: 800; letter-spacing: -0.6px; line-height: 1.1; }
+      .ozet-alt { color: var(--soluk); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+      /* Tablolar */
+      .tablo { width: 100%; border-collapse: separate; border-spacing: 0; }
+      .tablo th {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.5px;
+        text-transform: uppercase;
+        color: var(--soluk);
+        background: #f8fafc;
+        border-bottom: 1px solid var(--cizgi);
+        padding: 10px 10px;
+        white-space: nowrap;
+        user-select: none;
+      }
+      .tablo td {
+        padding: 10px 10px;
+        border-bottom: 1px solid #eef1f5;
+        vertical-align: middle;
+      }
+      .tablo tbody tr:last-child td { border-bottom: none; }
+      .tablo tbody tr { transition: background 0.12s; }
+      .tablo tbody tr:hover { background: #f7f9fc; }
+      .tablo .sayi { text-align: center; font-variant-numeric: tabular-nums; }
+      .tablo th.siralanabilir { cursor: pointer; }
+      .tablo th.siralanabilir:hover { color: var(--metin); }
+      .tablo th.aktif { color: var(--mavi); }
+      .tablo-kap { border: 1px solid var(--cizgi); border-radius: 12px; overflow: auto; background: #fff; }
+
+      /* Puan tablosu */
+      .puan-satir { cursor: pointer; }
+      .puan-satir.secili { background: var(--mavi-acik) !important; }
+      .puan-satir.secili td:first-child { box-shadow: inset 3px 0 0 var(--mavi); }
+      .sira {
+        display: inline-grid;
+        place-items: center;
+        width: 26px;
+        height: 26px;
+        border-radius: 7px;
+        font-weight: 700;
+        font-size: 12px;
+        background: #eef2f7;
+        color: #334155;
+      }
+      .sira.lider { background: var(--sari); color: #3d2c00; }
+      .takim-adi { font-weight: 600; }
+      .puan { font-weight: 800; font-size: 15px; }
+      .av-arti { color: var(--yesil); }
+      .av-eksi { color: var(--kirmizi); }
+      .btn-sil-ikon {
+        border: none;
+        background: transparent;
+        color: #94a3b8;
+        padding: 2px 6px;
+        border-radius: 6px;
+        font-size: 13px;
+        line-height: 1;
+      }
+      .btn-sil-ikon:hover { color: var(--kirmizi); background: #fdecec; }
+      .btn-sil-ikon { opacity: 0; transition: opacity 0.12s; }
+      .puan-satir:hover .btn-sil-ikon { opacity: 1; }
+
+      /* Oyuncu listesi */
+      .mevki-baslik {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 22px 0 10px;
+      }
+      .mevki-baslik h3 { font-size: 15px; font-weight: 700; margin: 0; }
+      .mevki-sayac {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--soluk);
+        background: #eef2f7;
+        border-radius: 999px;
+        padding: 2px 9px;
+      }
+      .mevki-cizgi { width: 4px; height: 18px; border-radius: 4px; }
+      .oyuncu-adi { font-weight: 600; }
+      .oyuncu-takim { color: var(--soluk); font-size: 12.5px; }
+      .veri-yok { color: #b6c0ce; }
+      .vurgu { font-weight: 700; }
+      .islem-btn {
+        border: 1px solid var(--cizgi);
+        background: #fff;
+        font-size: 12px;
+        font-weight: 600;
+        padding: 3px 10px;
+        border-radius: 7px;
+        color: #334155;
+      }
+      .islem-btn:hover { border-color: #b9c3d2; }
+      .islem-btn.sil:hover { color: var(--kirmizi); border-color: #f3b4b4; background: #fff7f7; }
+      .yetki-yok { color: #a3adbb; font-size: 12px; }
+      .bos-durum {
+        text-align: center;
+        padding: 40px 20px;
+        color: var(--soluk);
+        border: 1px dashed #cfd7e3;
+        border-radius: 14px;
+        background: #fff;
+      }
+      .bos-durum strong { display: block; color: var(--metin); font-size: 15px; margin-bottom: 4px; }
+
+      /* Arama */
+      .arama { position: relative; }
+      .arama input { padding-left: 38px; height: 44px; border-radius: 11px; }
+      .arama svg { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: #94a3b8; }
+
+      /* Yönetim panelleri */
+      .bolum-ayrac { border-top: 1px solid var(--cizgi); margin: 18px 0; }
+      .istatistik-alani {
+        background: #f8fafc;
+        border: 1px solid #eef1f5;
+        border-radius: 11px;
+        padding: 14px;
+      }
+      .duzenleme-seridi {
+        display: none;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        background: #fff8e6;
+        border: 1px solid #f7dc8f;
+        color: #7a5800;
+        border-radius: 10px;
+        padding: 8px 12px;
+        margin-bottom: 12px;
+        font-size: 13px;
+      }
+      .basvuru-durum .badge { font-weight: 600; padding: 6px 10px; border-radius: 999px; }
+      .bekleyen {
+        border: 1px solid var(--cizgi);
+        border-radius: 12px;
+        padding: 14px 16px;
+        background: #fff;
+      }
+      .bekleyen + .bekleyen { margin-top: 10px; }
+      .rozet-takim {
+        background: var(--mavi-acik);
+        color: #1d4ed8;
+        font-weight: 600;
+        font-size: 12px;
+        border-radius: 999px;
+        padding: 3px 10px;
+      }
+      .kurucu-kart { border-top: 3px solid var(--sari); }
+
+      /* Bildirimler */
+      #bildirimler {
+        position: fixed;
+        right: 20px;
+        bottom: 20px;
+        z-index: 10000;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        max-width: 380px;
+      }
+      .bildirim {
+        background: var(--lacivert);
+        color: #fff;
+        padding: 12px 16px;
+        border-radius: 11px;
+        box-shadow: 0 10px 30px rgba(11, 22, 38, 0.25);
+        font-size: 13.5px;
+        border-left: 4px solid #8aa0bd;
+        animation: bildirimGel 0.18s ease-out;
+      }
+      .bildirim.basari { border-left-color: #22c55e; }
+      .bildirim.hata { border-left-color: #f87171; }
+      @keyframes bildirimGel {
+        from { transform: translateY(8px); opacity: 0; }
+        to { transform: none; opacity: 1; }
       }
     </style>
   </head>
-  <body class="bg-light">
-    <nav class="navbar navbar-dark navbar-custom mb-4 py-3">
+  <body>
+    <nav class="ust-menu py-3 mb-4">
       <div class="container d-flex justify-content-between align-items-center">
-        <span class="navbar-brand navbar-brand-custom fs-4">
-          📊
-          <span class="text-primary" style="font-weight: 500">SüperLig</span>
-          Analiz
-        </span>
+        <div class="logo">
+          <span class="logo-isaret">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7l4 3-1.5 4.5h-5L8 10z"/></svg>
+          </span>
+          <span>Süper Lig Scout <small class="ms-1 d-none d-sm-inline">Performans Analiz</small></span>
+        </div>
 
         <div class="d-flex align-items-center gap-3">
-          <div
-            id="user-profile-badge"
-            class="text-white small"
-            style="display: none"
-          >
-            <span class="text-muted">Giriş Yetkisi:</span>
-            <span id="nav-role-badge" class="badge ms-1 px-2 py-1 fw-bold"
-              >...</span
-            >
+          <div id="user-profile-badge" class="kullanici-cip" style="display: none">
+            <span id="nav-avatar" class="avatar">?</span>
+            <span id="nav-username" class="d-none d-md-inline fw-semibold text-white"></span>
+            <span id="nav-role-badge" class="rol-rozet">...</span>
           </div>
-          <button
-            id="logout-btn"
-            class="btn btn-sm btn-danger fw-bold px-3 shadow-sm"
-            style="display: none"
-            onclick="logout()"
-          >
-            Çıkış Yap 🚪
+          <button id="logout-btn" class="btn btn-sm btn-cikis px-3" style="display: none" onclick="logout()">
+            Çıkış
           </button>
         </div>
       </div>
     </nav>
 
     <div id="app" class="container pb-5">
-      <div id="auth-section" class="row justify-content-center my-5">
-        <div class="col-md-5 col-lg-4">
-          <div class="card card-custom auth-card p-4">
-            <h3 class="text-center fw-bold mb-4" style="color: #0b1f33">
-              Giriş Yap
-            </h3>
-
-            <div class="mb-2">
-              <label class="form-label small fw-semibold text-secondary"
-                >E-posta Adresi</label
-              >
-              <input
-                type="email"
-                id="login-email"
-                class="form-control"
-                placeholder="isim@eposta.com"
-              />
+      <!-- GİRİŞ -->
+      <div id="auth-section">
+        <div class="giris-sarmal">
+          <div class="giris-tanitim">
+            <div>
+              <div class="etiket mb-3" style="color: #6ee7a0">2024-25 Süper Lig verisiyle</div>
+              <h1 class="mb-3">Oyuncuları mevkiye göre<br />karşılaştır, kadronu yönet.</h1>
+              <p>Puan tablosundan bir takım seç, oyuncuların mevkiye özel istatistiklerini incele. Kulüp yöneticileri kendi takımlarının verisini günceller.</p>
             </div>
+            <div class="mt-4">
+              <div class="ozellik"><span class="ozellik-nokta">1</span><div><strong>Gerçek veri</strong><span>19 takım ve 400'den fazla oyuncu, API-Football'dan.</span></div></div>
+              <div class="ozellik"><span class="ozellik-nokta">2</span><div><strong>Mevkiye özel analiz</strong><span>Kalecide kurtarış, forvette isabetli şut, orta sahada kilit pas.</span></div></div>
+              <div class="ozellik mb-0"><span class="ozellik-nokta">3</span><div><strong>Rol tabanlı yetki</strong><span>Kullanıcı, Takım Admini, Süper Admin ve Kurucu Admin.</span></div></div>
+            </div>
+          </div>
+          <div class="giris-form">
+            <h3 class="mb-1">Giriş yap</h3>
+            <p class="text-secondary mb-4">Hesabınla devam et.</p>
 
             <div class="mb-3">
-              <label class="form-label small fw-semibold text-secondary"
-                >Şifre</label
-              >
-              <input
-                type="password"
-                id="login-password"
-                class="form-control"
-                placeholder="••••••••"
-              />
+              <label class="form-label" for="login-email">E-posta</label>
+              <input type="email" id="login-email" class="form-control" placeholder="isim@eposta.com" />
             </div>
-
-            <div class="form-check mb-3 text-start">
-              <input
-                class="form-check-input"
-                type="checkbox"
-                id="login-remember"
-              />
-              <label
-                class="form-check-label small text-muted"
-                for="login-remember"
-              >
-                Oturumu açık tut (Beni Hatırla)
-              </label>
+            <div class="mb-3">
+              <label class="form-label" for="login-password">Şifre</label>
+              <input type="password" id="login-password" class="form-control" placeholder="••••••••" onkeydown="if (event.key === 'Enter') login()" />
             </div>
-
-            <button
-              onclick="login()"
-              class="btn btn-primary w-100 fw-bold py-2 shadow-sm"
-            >
-              Giriş Yap 🚀
-            </button>
-
-            <hr class="text-muted" />
-            <p class="text-center small mb-0">
-              Hesabın yok mu?
-              <a href="#" class="fw-bold" onclick="showRegister()"
-                >Hemen Kayıt Ol</a
-              >
+            <div class="form-check mb-4">
+              <input class="form-check-input" type="checkbox" id="login-remember" />
+              <label class="form-check-label small text-secondary" for="login-remember">Beni hatırla</label>
+            </div>
+            <button onclick="login()" class="btn btn-ana w-100 py-2">Giriş yap</button>
+            <p class="text-center small text-secondary mt-4 mb-0">
+              Hesabın yok mu? <a href="#" class="fw-semibold" onclick="showRegister(); return false;">Kayıt ol</a>
             </p>
           </div>
         </div>
       </div>
 
-      <div
-        id="register-section"
-        class="row justify-content-center my-5"
-        style="display: none"
-      >
-        <div class="col-md-5 col-lg-4">
-          <div class="card card-custom p-4 border-top border-5 border-success">
-            <h3 class="text-center fw-bold mb-4" style="color: #0b1f33">
-              Hesap Oluştur
-            </h3>
-
-            <div class="mb-2">
-              <label class="form-label small fw-semibold text-secondary"
-                >Ad Soyad</label
-              >
-              <input
-                type="text"
-                id="reg-name"
-                class="form-control"
-                placeholder="Adınız Soyadınız"
-              />
+      <!-- KAYIT -->
+      <div id="register-section" style="display: none">
+        <div class="giris-sarmal">
+          <div class="giris-tanitim">
+            <div>
+              <div class="etiket mb-3" style="color: #6ee7a0">Yeni hesap</div>
+              <h1 class="mb-3">Kayıt ol, sonra<br />kulübünü yönetmek için başvur.</h1>
+              <p>Her hesap Kullanıcı olarak açılır. Bir takımın verisini yönetmek istersen giriş yaptıktan sonra panelden başvurursun; Kurucu Admin onaylar.</p>
             </div>
-
-            <div class="mb-2">
-              <label class="form-label small fw-semibold text-secondary"
-                >E-posta Adresi</label
-              >
-              <input
-                type="email"
-                id="reg-email"
-                class="form-control"
-                placeholder="isim@eposta.com"
-              />
-            </div>
+          </div>
+          <div class="giris-form">
+            <h3 class="mb-1">Hesap oluştur</h3>
+            <p class="text-secondary mb-4">Birkaç saniye sürer.</p>
 
             <div class="mb-3">
-              <label class="form-label small fw-semibold text-secondary"
-                >Şifre</label
-              >
-              <input
-                type="password"
-                id="reg-password"
-                class="form-control"
-                placeholder="••••••••"
-              />
+              <label class="form-label" for="reg-name">Kullanıcı adı</label>
+              <input type="text" id="reg-name" class="form-control" placeholder="Adın Soyadın" />
             </div>
-
-            <div class="form-check mb-2 text-start">
-              <input
-                class="form-check-input"
-                type="checkbox"
-                id="reg-admin-request"
-                onchange="toggleReasonField()"
-              />
-              <label
-                class="form-check-label small text-dark fw-medium"
-                for="reg-admin-request"
-              >
-                Sistem Yönetici (Admin) yetkisi talep ediyorum.
-              </label>
+            <div class="mb-3">
+              <label class="form-label" for="reg-email">E-posta</label>
+              <input type="email" id="reg-email" class="form-control" placeholder="isim@eposta.com" />
             </div>
-
-            <div id="team-request-container" class="mb-2" style="display: none">
-              <label class="form-label small fw-semibold text-secondary mb-1"
-                >Yöneteceğiniz Takım:</label
-              >
-              <select
-                id="reg-admin-team"
-                class="form-select form-select-sm"
-              ></select>
+            <div class="mb-4">
+              <label class="form-label" for="reg-password">Şifre</label>
+              <input type="password" id="reg-password" class="form-control" placeholder="En az 6 karakter" onkeydown="if (event.key === 'Enter') register()" />
             </div>
-
-            <div id="reason-field-container" class="mb-3" style="display: none">
-              <label class="form-label small fw-semibold text-secondary mb-1"
-                >Başvuru Gerekçesi:</label
-              >
-              <textarea
-                id="reg-admin-reason"
-                class="form-control form-control-sm"
-                rows="2"
-                placeholder="Neden yetki istiyorsunuz? (Örn: Galatasaray veri girişi muhabiriyim)..."
-              ></textarea>
-            </div>
-
-            <button
-              onclick="register()"
-              class="btn btn-success w-100 fw-bold py-2 shadow-sm"
-            >
-              Kayıt Başvurusunu Tamamla 🎉
-            </button>
-
-            <hr class="text-muted" />
-            <p class="text-center small mb-0">
-              Zaten hesabın var mı?
-              <a href="#" class="fw-bold" onclick="showLogin()">Giriş Yap</a>
+            <button onclick="register()" class="btn btn-yesil w-100 py-2">Kayıt ol</button>
+            <p class="text-center small text-secondary mt-4 mb-0">
+              Zaten hesabın var mı? <a href="#" class="fw-semibold" onclick="showLogin(); return false;">Giriş yap</a>
             </p>
           </div>
         </div>
       </div>
 
+      <!-- ANA EKRAN -->
       <div id="main-content" style="display: none">
-        <div id="league-table-container" class="card card-custom p-4 mb-4">
-          <h4 class="fw-bold mb-1 card-custom-title" style="color: #0b1f33">
-            🏆 Trendyol Süper Lig Puan Durumu
-          </h4>
-          <p class="text-muted small mb-3">
-            Gelişmiş mevki bazlı scout analizlerini ve performans tablolarını
-            incelemek için takımların üzerine tıklayın.
-          </p>
-          <div class="table-responsive rounded border">
-            <table
-              class="table table-sm table-hover align-middle bg-white m-0 text-center"
-              style="font-size: 14px"
-            >
-              <thead class="table-custom-thead text-white">
-                <tr>
-                  <th class="py-2 ps-3 text-start" style="width: 8%">Sıra</th>
-                  <th class="py-2 text-start" style="width: 37%">Takım</th>
-                  <th class="py-2">O</th>
-                  <th class="py-2">G</th>
-                  <th class="py-2">B</th>
-                  <th class="py-2">M</th>
-                  <th class="py-2">AG</th>
-                  <th class="py-2">YG</th>
-                  <th class="py-2">AV</th>
-                  <th class="py-2 fw-bold" style="background-color: #1a365d">
-                    Puan
-                  </th>
-                </tr>
-              </thead>
-              <tbody id="league-table-body" class="text-start"></tbody>
-            </table>
+        <div id="stats-summary" class="row g-3 mb-4"></div>
+
+        <div id="league-table-container" class="kart mb-4">
+          <div class="kart-baslik">
+            <div>
+              <h2>Süper Lig puan durumu</h2>
+              <p>Oyuncularını görmek için bir takıma tıkla.</p>
+            </div>
+            <span class="etiket">2024-25</span>
+          </div>
+          <div class="kart-govde">
+            <div class="tablo-kap">
+              <table class="tablo">
+                <thead>
+                  <tr>
+                    <th style="width: 56px" class="ps-3">#</th>
+                    <th>Takım</th>
+                    <th class="sayi" title="Oynanan">O</th>
+                    <th class="sayi" title="Galibiyet">G</th>
+                    <th class="sayi" title="Beraberlik">B</th>
+                    <th class="sayi" title="Mağlubiyet">M</th>
+                    <th class="sayi" title="Atılan gol">AG</th>
+                    <th class="sayi" title="Yenilen gol">YG</th>
+                    <th class="sayi" title="Averaj">AV</th>
+                    <th class="sayi pe-3">Puan</th>
+                  </tr>
+                </thead>
+                <tbody id="league-table-body"></tbody>
+              </table>
+            </div>
           </div>
         </div>
-        <div
-          id="user-request-panel"
-          class="card mt-4 shadow-sm"
-          style="display: none; border: 1px solid #ffc107"
-        >
-          <div
-            class="card-header bg-warning text-dark fw-bold d-flex justify-content-between align-items-center"
-          >
-            <span>👑 Yönetici / Mod Başvuru Merkezi</span>
-            <span id="request-status-badge"></span>
+
+        <!-- Kullanıcı: yöneticilik başvurusu -->
+        <div id="user-request-panel" class="kart mb-4" style="display: none">
+          <div class="kart-baslik">
+            <div>
+              <h2>Takım yöneticiliği başvurusu</h2>
+              <p>Bir kulübün oyuncu verisini girip güncellemek için yetki iste. Kurucu Admin onaylar.</p>
+            </div>
+            <span id="request-status-badge" class="basvuru-durum"></span>
           </div>
-          <div class="card-body" style="background-color: #fff">
-            <p class="small text-muted">
-              Sorumlu olduğunuz kulübün sporcu verilerini girip güncelleyebilmek
-              için yetki talebinde bulunabilirsiniz .
-            </p>
-            <div class="row g-2">
+          <div class="kart-govde">
+            <div class="row g-3 align-items-end">
               <div class="col-md-4">
-                <label class="form-label small fw-bold text-dark"
-                  >Sorumlu Olmak İstediğiniz Kulüp:</label
-                >
-                <select
-                  id="req-team-select"
-                  class="form-select form-select-sm"
-                ></select>
+                <label class="form-label" for="req-team-select">Kulüp</label>
+                <select id="req-team-select" class="form-select"></select>
               </div>
-              <div class="col-md-8">
-                <label class="form-label small fw-bold text-dark"
-                  >Başvuru Gerekçeniz:</label
-                >
-                <input
-                  type="text"
-                  id="req-reason-input"
-                  class="form-control form-control-sm"
-                  placeholder="Örn: Kulübün güncel verilerini eksiksiz gireceğim."
-                />
+              <div class="col-md-6">
+                <label class="form-label" for="req-reason-input">Gerekçe</label>
+                <input type="text" id="req-reason-input" class="form-control" placeholder="Örn: Kulübün maç verilerini düzenli gireceğim." />
+              </div>
+              <div class="col-md-2">
+                <button id="req-send-btn" onclick="sendAdminRequest()" class="btn btn-ana w-100">Başvur</button>
               </div>
             </div>
-            <button
-              onclick="sendAdminRequest()"
-              class="btn btn-warning btn-sm fw-bold mt-3 px-4 shadow-sm text-dark"
-            >
-              🚀 Başvuruyu Gönder
-            </button>
           </div>
         </div>
-        <div
-          id="admin-actions"
-          class="card card-custom p-4 mb-4 border-start border-5 border-primary"
-          style="display: none"
-        >
+
+        <!-- Adminler: veri girişi -->
+        <div id="admin-actions" class="kart mb-4" style="display: none">
           <div id="super-admin-team-zone" style="display: none">
-            <h5 class="fw-bold mb-3 text-success">
-              🏆 Lige Yeni Takım Ekle (Küme Düşme / Çıkma)
-            </h5>
-            <div
-              class="row g-2 mb-4 p-2 rounded"
-              style="background-color: #f0fdf4"
-            >
+            <div class="kart-baslik">
+              <div>
+                <h2>Lige takım ekle</h2>
+                <p>Ligden düşen ya da çıkan takımlar için. Puan ve averaj otomatik hesaplanır.</p>
+              </div>
+            </div>
+            <div class="kart-govde">
+              <div class="row g-2 align-items-end">
+                <div class="col-md-4">
+                  <label class="form-label" for="t-name">Takım adı</label>
+                  <input type="text" id="t-name" class="form-control" placeholder="Örn: Kocaelispor" />
+                </div>
+                <div class="col-4 col-md-1">
+                  <label class="form-label" for="t-g">G</label>
+                  <input type="number" min="0" id="t-g" class="form-control" placeholder="0" />
+                </div>
+                <div class="col-4 col-md-1">
+                  <label class="form-label" for="t-b">B</label>
+                  <input type="number" min="0" id="t-b" class="form-control" placeholder="0" />
+                </div>
+                <div class="col-4 col-md-1">
+                  <label class="form-label" for="t-m">M</label>
+                  <input type="number" min="0" id="t-m" class="form-control" placeholder="0" />
+                </div>
+                <div class="col-6 col-md-1">
+                  <label class="form-label" for="t-ag">AG</label>
+                  <input type="number" min="0" id="t-ag" class="form-control" placeholder="0" />
+                </div>
+                <div class="col-6 col-md-1">
+                  <label class="form-label" for="t-yg">YG</label>
+                  <input type="number" min="0" id="t-yg" class="form-control" placeholder="0" />
+                </div>
+                <div class="col-md-3">
+                  <button onclick="addTeamToServer()" class="btn btn-yesil w-100">Takımı ekle</button>
+                </div>
+              </div>
+            </div>
+            <div class="bolum-ayrac mx-4 my-0"></div>
+          </div>
+
+          <div class="kart-baslik">
+            <div>
+              <h2>Oyuncu ekle / düzenle</h2>
+              <p id="admin-form-aciklama">Mevki seçince o mevkinin istatistik alanları açılır. Boş bırakılan alan "veri yok" olarak görünür.</p>
+            </div>
+          </div>
+          <div class="kart-govde">
+            <div id="edit-banner" class="duzenleme-seridi">
+              <span>Düzenleniyor: <strong id="edit-banner-name"></strong></span>
+              <button class="btn btn-sm btn-light border" onclick="cancelEdit()">Vazgeç</button>
+            </div>
+            <div class="row g-2 mb-3 align-items-end">
               <div class="col-md-3">
-                <input
-                  type="text"
-                  id="t-name"
-                  class="form-control form-control-sm"
-                  placeholder="Takım Adı (Örn: Göztepe)"
-                />
+                <label class="form-label" for="p-name">Oyuncu adı</label>
+                <input type="text" id="p-name" class="form-control" placeholder="Ad Soyad" />
               </div>
-              <div class="col-md-1">
-                <input
-                  type="number"
-                  id="t-g"
-                  class="form-control form-control-sm"
-                  placeholder="G"
-                  title="Galibiyet"
-                />
-              </div>
-              <div class="col-md-1">
-                <input
-                  type="number"
-                  id="t-b"
-                  class="form-control form-control-sm"
-                  placeholder="B"
-                  title="Beraberlik"
-                />
-              </div>
-              <div class="col-md-1">
-                <input
-                  type="number"
-                  id="t-m"
-                  class="form-control form-control-sm"
-                  placeholder="M"
-                  title="Mağlubiyet"
-                />
+              <div class="col-md-3">
+                <label class="form-label" for="p-team">Takım</label>
+                <select id="p-team" class="form-select"></select>
               </div>
               <div class="col-md-2">
-                <input
-                  type="number"
-                  id="t-ag"
-                  class="form-control form-control-sm"
-                  placeholder="AG"
-                  title="Atılan Gol"
-                />
+                <label class="form-label" for="p-position">Mevki</label>
+                <select id="p-position" class="form-select" onchange="onPositionChange()">
+                  <option value="Kaleci">Kaleci</option>
+                  <option value="Defans">Defans</option>
+                  <option value="Bek">Bek</option>
+                  <option value="Orta Saha">Orta Saha</option>
+                  <option value="Kanat">Kanat</option>
+                  <option value="Forvet">Forvet</option>
+                </select>
               </div>
-              <div class="col-md-2">
-                <input
-                  type="number"
-                  id="t-yg"
-                  class="form-control form-control-sm"
-                  placeholder="YG"
-                  title="Yenilen Gol"
-                />
+              <div class="col-6 col-md-2">
+                <label class="form-label" for="p-totalmatches">Maç</label>
+                <input type="number" min="0" id="p-totalmatches" class="form-control" placeholder="Oynadığı maç" />
               </div>
-              <div class="col-md-2">
-                <button
-                  onclick="addTeamToServer()"
-                  class="btn btn-success btn-sm w-100 fw-bold"
-                >
-                  Takımı Ekle 📈
-                </button>
+              <div class="col-6 col-md-2">
+                <label class="form-label" for="p-starts11">İlk 11</label>
+                <input type="number" min="0" id="p-starts11" class="form-control" placeholder="İlk 11'de başladığı" />
               </div>
             </div>
-            <hr class="text-muted" />
-          </div>
 
-          <h5 class="fw-bold mb-3 text-primary">
-            ⚽ Futbolcu Veri Girişi / Güncelleme Paneli
-          </h5>
-          <div class="row g-2 mb-3">
-            <div class="col-md-3">
-              <input
-                type="text"
-                id="p-name"
-                class="form-control form-control-sm"
-                placeholder="Oyuncu Adı Soyadı"
-              />
+            <div class="istatistik-alani mb-3">
+              <div class="etiket mb-2">Mevki istatistikleri</div>
+              <div id="stats-inputs-container" class="row g-2"></div>
             </div>
-            <div class="col-md-2">
-              <select id="p-team" class="form-select form-select-sm"></select>
-            </div>
-            <div class="col-md-2">
-              <input
-                type="number"
-                id="p-totalmatches"
-                class="form-control form-control-sm"
-                placeholder="Toplam Maç"
-                title="Toplam Oynadığı Maç Sayısı"
-              />
-            </div>
-            <div class="col-md-2">
-              <input
-                type="number"
-                id="p-starts11"
-                class="form-control form-control-sm"
-                placeholder="11 Başlama"
-                title="İlk 11 Başladığı Maç Sayısı"
-              />
-            </div>
-            <div class="col-md-1">
-              <select
-                id="p-position"
-                class="form-select form-select-sm"
-                onchange="onPositionChange()"
-              >
-                <option value="Kaleci">Kaleci</option>
-                <option value="Defans">Defans</option>
-                <option value="Bek">Bek</option>
-                <option value="Orta Saha">Orta Saha</option>
-                <option value="Kanat">Kanat</option>
-                <option value="Forvet">Forvet</option>
-              </select>
-            </div>
-            <div class="col-md-2">
-              <button
-                id="player-save-btn"
-                onclick="addPlayer()"
-                class="btn btn-primary btn-sm w-100 fw-bold shadow-sm"
-              >
-                💾 Sistemi Güncelle
-              </button>
-            </div>
-          </div>
 
-          <div
-            id="stats-inputs-container"
-            class="row g-2 p-2 rounded"
-            style="background-color: #f8fafc"
-          >
-            <div class="col-md-4">
-              <input
-                type="number"
-                id="p-goals"
-                class="form-control form-control-sm"
-                placeholder="Gol"
-              />
-            </div>
-            <div class="col-md-4">
-              <input
-                type="number"
-                id="p-assists"
-                class="form-control form-control-sm"
-                placeholder="Asist"
-              />
-            </div>
-            <div class="col-md-4">
-              <input
-                type="number"
-                step="0.01"
-                id="p-xg"
-                class="form-control form-control-sm"
-                placeholder="Beklenen Gol (xG)"
-              />
+            <div class="d-flex justify-content-end">
+              <button id="player-save-btn" onclick="addPlayer()" class="btn btn-ana px-4">Oyuncuyu kaydet</button>
             </div>
           </div>
         </div>
 
-        <div class="mb-3">
-          <input
-            type="text"
-            id="search-input"
-            class="form-control form-control-lg border-2 shadow-sm"
-            style="font-size: 15px; border-radius: 10px"
-            placeholder="🔍 Mevcut listede oyuncu adı veya aramak istediğiniz niteliği yazın..."
-            onkeyup="filterPlayers()"
-          />
+        <!-- Oyuncular -->
+        <div class="d-flex flex-column flex-md-row gap-3 align-items-md-center justify-content-between mb-2">
+          <div>
+            <h2 id="player-list-title" class="h5 fw-bold mb-0">Oyuncular</h2>
+            <div id="player-list-subtitle" class="text-secondary small">Bir takım seç ya da oyuncu ara.</div>
+          </div>
+          <div class="arama" style="min-width: min(420px, 100%)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+            <input type="text" id="search-input" class="form-control" placeholder="Oyuncu ya da takım ara" oninput="filterPlayers()" />
+          </div>
         </div>
 
         <div id="player-list-container"></div>
 
-        <div
-          id="creator-panel"
-          class="card card-custom p-4 mt-5 creator-card"
-          style="display: none"
-        >
-          <h4 class="text-primary fw-extrabold mb-1">
-            👑 Kurucu Admin Genel Yönetim Merkezi
-          </h4>
-          <p class="text-muted small mb-4">
-            Sistem yetkilendirmelerini kontrol edin, bekleyen başvuruları
-            yönetin ve aktif mod kadrosunu izleyin.
-          </p>
+        <!-- Kurucu Admin -->
+        <div id="creator-panel" class="kart kurucu-kart mt-5" style="display: none">
+          <div class="kart-baslik">
+            <div>
+              <h2>Yönetim merkezi</h2>
+              <p>Yöneticilik başvurularını onayla, aktif yöneticilerin kulüplerini düzenle.</p>
+            </div>
+            <span class="etiket">Kurucu Admin</span>
+          </div>
+          <div class="kart-govde">
+            <div class="etiket mb-2">Onay bekleyen başvurular</div>
+            <div id="pending-admins-list" class="mb-4"></div>
 
-          <h6 class="fw-bold text-dark mb-2">
-            📥 Onay Bekleyen Adminlik Başvuruları
-          </h6>
-          <div id="pending-admins-list" class="list-group shadow-sm mb-4"></div>
-
-          <h6
-            class="fw-bold text-success mb-2"
-            style="border-top: 1px dashed #cbd5e1; padding-top: 20px"
-          >
-            🛡️ Aktif Sistem Yöneticileri ve Sorumluluk Alanları
-          </h6>
-          <div class="table-responsive rounded border shadow-sm">
-            <table
-              class="table table-sm table-hover align-middle bg-white m-0"
-              style="font-size: 13px"
-            >
-              <thead class="table-dark">
-                <tr>
-                  <th class="ps-3 py-2">Yönetici Adı</th>
-                  <th class="py-2">E-posta Adresi</th>
-                  <th class="py-2">Sistem Rolü</th>
-                  <th class="py-2 pe-3 text-end">Sorumlu Olduğu Kulüp</th>
-                </tr>
-              </thead>
-              <tbody id="active-admins-list-body"></tbody>
-            </table>
+            <div class="etiket mb-2">Aktif yöneticiler</div>
+            <div class="tablo-kap">
+              <table class="tablo">
+                <thead>
+                  <tr>
+                    <th class="ps-3">Yönetici</th>
+                    <th>E-posta</th>
+                    <th>Rol</th>
+                    <th>Sorumlu kulüp</th>
+                    <th class="text-end pe-3">İşlem</th>
+                  </tr>
+                </thead>
+                <tbody id="active-admins-list-body"></tbody>
+              </table>
+            </div>
           </div>
         </div>
       </div>
     </div>
+
+    <div id="bildirimler" aria-live="polite"></div>
     <script src="app.js"></script>
   </body>
 </html>

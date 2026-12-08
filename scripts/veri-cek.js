@@ -5,7 +5,10 @@
 //   npm run veri-cek                       -> puan tablosu + tüm oyuncular
 //   npm run veri-cek -- --sadece-tablo     -> sadece puan tablosu (1-2 istek)
 //   npm run veri-cek -- --sezon 2025       -> belirli bir sezon
-//   npm run veri-cek -- --sayfa 12         -> oyuncuları 12. sayfadan devam ettir
+//   npm run veri-cek -- --takimdan 12      -> oyunculara 12. takımdan devam et
+//
+// Ücretsiz plan sadece 2022-2024 sezonlarını ve en fazla 3 sayfayı verir; bu yüzden
+// oyuncular lig yerine takım takım çekilir (takım başına 1-2 istek).
 //
 // Gerekli: .env içinde API_FOOTBALL_KEY. Ücretsiz plan günde 100 istek ve
 // dakikada 10 istek verir; bu yüzden istekler arasında beklenir.
@@ -13,20 +16,24 @@ require("dotenv").config();
 const mongoose = require("mongoose");
 const Team = require("../models/Teams");
 const Player = require("../models/Player");
+const User = require("../models/User");
 const { isSameTeam } = require("../utils/takim");
 const {
   oyuncuVerisiniHazirla,
   tutarlilikHatasi,
+  mevkiDisiAlanlariTemizle,
 } = require("../utils/oyuncuVerisi");
 const {
   superLigiBul,
   puanTablosunuCevir,
   oyuncuyuCevir,
+  oyuncuKarari,
 } = require("../utils/apiFootball");
 
 const API_ADRESI = "https://v3.football.api-sports.io";
 const ISTEKLER_ARASI_MS = 6500; // dakikada 10 istek sınırının altında kalmak için
 const MIN_KALAN_ISTEK = 2; // günlük hak bu sayıya düşünce dur
+const UCRETSIZ_MAKS_SAYFA = 3; // ücretsiz plan page parametresine en fazla 3 izin veriyor
 
 const argumanlar = process.argv.slice(2);
 const arguman = (ad) => {
@@ -34,7 +41,7 @@ const arguman = (ad) => {
   return i === -1 ? undefined : argumanlar[i + 1];
 };
 const sadeceTablo = argumanlar.includes("--sadece-tablo");
-const baslangicSayfasi = Number(arguman("--sayfa")) || 1;
+const baslangicTakimi = Number(arguman("--takimdan")) || 1;
 
 const bekle = (ms) => new Promise((r) => setTimeout(r, ms));
 let sonIstekZamani = 0;
@@ -77,6 +84,20 @@ class GunlukSinirHatasi extends Error {
   }
 }
 
+// Takımın adını Türkçe yazılışa çevirir ("Besiktas" -> "Beşiktaş"). Oyuncuların
+// takım adı ve takım adminlerinin sorumlu olduğu takım da birlikte güncellenir.
+async function takimiYenidenAdlandir(takim, yeniAd, mevcutlar) {
+  if (mevcutlar.some((t) => t !== takim && t.name === yeniAd)) {
+    console.warn(`  "${takim.name}" yeniden adlandırılamadı: "${yeniAd}" adında başka bir takım var.`);
+    return;
+  }
+  const eskiAd = takim.name;
+  await Player.updateMany({ team: eskiAd }, { $set: { team: yeniAd } });
+  await User.updateMany({ responsibleTeam: eskiAd }, { $set: { responsibleTeam: yeniAd } });
+  takim.name = yeniAd;
+  console.log(`  ${eskiAd} -> ${yeniAd}`);
+}
+
 // Puan tablosunu yazar; API takım kimliği -> bizdeki takım adı eşlemesini döndürür
 async function puanTablosunuYaz(ligId, sezon) {
   const satirlar = puanTablosunuCevir(
@@ -94,17 +115,19 @@ async function puanTablosunuYaz(ligId, sezon) {
   let guncellenen = 0;
 
   for (const satir of satirlar) {
-    const { apiId, name, ...skor } = satir;
+    const { apiId, name, apiAdi, ...skor } = satir;
     let takim =
       mevcutlar.find((t) => t.apiId === apiId) ||
-      mevcutlar.find((t) => isSameTeam(t.name, name));
+      mevcutlar.find((t) => isSameTeam(t.name, name) || isSameTeam(t.name, apiAdi));
 
     if (takim) {
-      Object.assign(takim, skor, { apiId }); // Elle girilmiş takımın adı korunur
+      if (takim.name !== name) await takimiYenidenAdlandir(takim, name, mevcutlar);
+      Object.assign(takim, skor, { apiId });
       await takim.save();
       guncellenen++;
     } else {
       takim = await Team.create({ name, apiId, ...skor });
+      mevcutlar.push(takim);
       eklenen++;
     }
     takimAdlari.set(apiId, takim.name);
@@ -118,74 +141,82 @@ async function puanTablosunuYaz(ligId, sezon) {
 
 async function oyunculariYaz(ligId, sezon, takimAdlari) {
   const mevcutlar = await Player.find();
-  const sayac = { yeni: 0, guncellenen: 0, atlanan: 0 };
-  let sayfa = baslangicSayfasi;
-  let toplamSayfa = sayfa;
+  const islenenler = new Set(); // Transfer olan oyuncu iki takımda da çıkabilir
+  const sayac = { yeni: 0, guncellenen: 0, korunan: 0, atlanan: 0 };
+  const takimlar = [...takimAdlari.entries()];
+  let sira = baslangicTakimi;
 
   try {
-    while (sayfa <= toplamSayfa) {
-      const veri = await istek("/players", {
-        league: ligId,
-        season: sezon,
-        page: sayfa,
-      });
-      toplamSayfa = (veri.paging && veri.paging.total) || sayfa;
+    for (; sira <= takimlar.length; sira++) {
+      const [apiTakimId, takimAdi] = takimlar[sira - 1];
+      let sayfa = 1;
+      let toplamSayfa = 1;
 
-      for (const kayit of veri.response || []) {
-        const cevrilen = oyuncuyuCevir(kayit, ligId);
-        const takimAdi = cevrilen && takimAdlari.get(cevrilen.apiTeamId);
-        if (!cevrilen || !takimAdi) {
-          sayac.atlanan++;
-          continue;
-        }
-
-        const { apiId, apiTeamId, ...ham } = cevrilen;
-        const { veri: oyuncu, hata } = oyuncuVerisiniHazirla({
-          ...ham,
-          team: takimAdi,
+      while (sayfa <= Math.min(toplamSayfa, UCRETSIZ_MAKS_SAYFA)) {
+        const veri = await istek("/players", {
+          league: ligId,
+          season: sezon,
+          team: apiTakimId,
+          page: sayfa,
         });
-        const sorun = hata || tutarlilikHatasi(oyuncu);
-        if (sorun) {
-          console.warn(`  Atlandı: ${ham.name} (${takimAdi}) - ${sorun}`);
-          sayac.atlanan++;
-          continue;
-        }
+        toplamSayfa = (veri.paging && veri.paging.total) || sayfa;
 
-        // Önce API kimliğiyle, yoksa aynı takımdaki aynı isimle (elle eklenmiş) eşleştir
-        const kayitli =
-          mevcutlar.find((p) => p.apiId === apiId) ||
-          mevcutlar.find(
-            (p) =>
-              !p.apiId &&
-              isSameTeam(p.name, oyuncu.name) &&
-              isSameTeam(p.team, oyuncu.team),
-          );
-
-        if (kayitli) {
-          Object.assign(kayitli, oyuncu, { apiId });
-          await kayitli.save();
-          sayac.guncellenen++;
-        } else {
-          mevcutlar.push(await Player.create({ ...oyuncu, apiId }));
-          sayac.yeni++;
+        for (const kayit of veri.response || []) {
+          if (islenenler.has(kayit.player.id)) continue;
+          islenenler.add(kayit.player.id);
+          await oyuncuyuYaz(kayit, ligId, takimAdlari, mevcutlar, sayac);
         }
+        sayfa++;
       }
 
+      if (toplamSayfa > UCRETSIZ_MAKS_SAYFA) {
+        console.warn(`  ${takimAdi}: kadro ${toplamSayfa} sayfa, ücretsiz planda ilk ${UCRETSIZ_MAKS_SAYFA} sayfa alındı.`);
+      }
       console.log(
-        `  Sayfa ${sayfa}/${toplamSayfa} işlendi (kalan günlük istek: ${kalanIstek ?? "?"})`,
+        `  ${sira}/${takimlar.length} ${takimAdi} işlendi (kalan günlük istek: ${kalanIstek ?? "?"})`,
       );
-      sayfa++;
     }
   } catch (err) {
     if (!(err instanceof GunlukSinirHatasi)) throw err;
     console.warn(
-      `\nGünlük istek hakkı bitti. Yarın kaldığın yerden devam etmek için:\n  npm run veri-cek -- --sezon ${sezon} --sayfa ${sayfa}`,
+      `\nGünlük istek hakkı bitti. Yarın kaldığın yerden devam etmek için:\n  npm run veri-cek -- --sezon ${sezon} --takimdan ${sira}`,
     );
   }
 
   console.log(
-    `Oyuncular: ${sayac.yeni} yeni, ${sayac.guncellenen} güncellendi, ${sayac.atlanan} atlandı.`,
+    `Oyuncular: ${sayac.yeni} yeni, ${sayac.guncellenen} güncellendi, ${sayac.korunan} elle düzenlendiği için korundu, ${sayac.atlanan} atlandı.`,
   );
+}
+
+async function oyuncuyuYaz(apiKaydi, ligId, takimAdlari, mevcutlar, sayac) {
+  const cevrilen = oyuncuyuCevir(apiKaydi, ligId);
+  const takimAdi = cevrilen && takimAdlari.get(cevrilen.apiTeamId);
+  if (!cevrilen || !takimAdi) {
+    sayac.atlanan++;
+    return;
+  }
+
+  const { apiId, apiTeamId, ...ham } = cevrilen;
+  const { veri, hata } = oyuncuVerisiniHazirla({ ...ham, team: takimAdi });
+  const sorun = hata || tutarlilikHatasi(veri);
+  if (sorun) {
+    console.warn(`  Atlandı: ${ham.name} (${takimAdi}) - ${sorun}`);
+    sayac.atlanan++;
+    return;
+  }
+  const oyuncu = mevkiDisiAlanlariTemizle(veri);
+
+  const { islem, kayit } = oyuncuKarari(mevcutlar, oyuncu, apiId, isSameTeam);
+  if (islem === "koru") {
+    sayac.korunan++;
+  } else if (islem === "guncelle") {
+    Object.assign(kayit, oyuncu);
+    await kayit.save();
+    sayac.guncellenen++;
+  } else {
+    mevcutlar.push(await Player.create({ ...oyuncu, apiId }));
+    sayac.yeni++;
+  }
 }
 
 (async () => {

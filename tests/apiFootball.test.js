@@ -4,11 +4,15 @@ const {
   puanTablosunuCevir,
   oyuncuyuCevir,
   pasIsabeti,
+  turkceTakimAdi,
+  oyuncuKarari,
 } = require("../utils/apiFootball");
 const {
   oyuncuVerisiniHazirla,
   tutarlilikHatasi,
+  mevkiDisiAlanlariTemizle,
 } = require("../utils/oyuncuVerisi");
+const { isSameTeam } = require("../utils/takim");
 
 const SUPER_LIG = 203;
 
@@ -76,7 +80,7 @@ describe("puanTablosunuCevir", () => {
       ],
     };
     expect(puanTablosunuCevir(cevap)).toEqual([
-      { apiId: 645, name: "Galatasaray", o: 14, g: 11, b: 2, m: 1, ag: 32, yg: 12, av: 20, p: 35 },
+      { apiId: 645, name: "Galatasaray", apiAdi: "Galatasaray", o: 14, g: 11, b: 2, m: 1, ag: 32, yg: 12, av: 20, p: 35 },
     ]);
   });
 
@@ -160,5 +164,52 @@ describe("pasIsabeti", () => {
     expect(pasIsabeti({ total: 300, accuracy: "82%" })).toBe(82);
     expect(pasIsabeti({ total: 300, accuracy: 240 })).toBe(80);
     expect(pasIsabeti({ total: 300, accuracy: null })).toBeNull();
+  });
+});
+
+describe("turkceTakimAdi", () => {
+  it("API'nin İngilizce yazımını Türkçeye çevirmeli, bilinmeyeni olduğu gibi bırakmalı", () => {
+    expect(turkceTakimAdi("Besiktas")).toBe("Beşiktaş");
+    expect(turkceTakimAdi("Istanbul Basaksehir")).toBe("Başakşehir");
+    expect(turkceTakimAdi("Galatasaray")).toBe("Galatasaray");
+  });
+});
+
+describe("oyuncuKarari", () => {
+  const oyuncu = { name: "Mauro Icardi", team: "Galatasaray" };
+
+  it("sistemde olmayan oyuncuyu eklemeli", () => {
+    expect(oyuncuKarari([], oyuncu, 1, isSameTeam).islem).toBe("ekle");
+  });
+
+  it("API'den gelmiş ve düzenlenmemiş oyuncuyu güncellemeli", () => {
+    const kayit = { apiId: 1, name: "M. Icardi", team: "Galatasaray" };
+    expect(oyuncuKarari([kayit], oyuncu, 1, isSameTeam)).toEqual({ islem: "guncelle", kayit });
+  });
+
+  it("admin tarafından düzenlenmiş oyuncunun üzerine yazmamalı", () => {
+    const kayit = { apiId: 1, name: "M. Icardi", team: "Galatasaray", elleDuzenlendi: true };
+    expect(oyuncuKarari([kayit], oyuncu, 1, isSameTeam).islem).toBe("koru");
+  });
+
+  it("aynı takımda aynı isimle elle eklenmiş oyuncuyu çoğaltmamalı ve korumalı", () => {
+    const kayit = { name: "mauro icardi", team: "Galatasaray" };
+    expect(oyuncuKarari([kayit], oyuncu, 1, isSameTeam).islem).toBe("koru");
+  });
+});
+
+describe("mevkiDisiAlanlariTemizle", () => {
+  it("mevkide gösterilmeyen istatistikleri boşaltmalı", () => {
+    const sonuc = mevkiDisiAlanlariTemizle({
+      position: "Kaleci",
+      totalMatches: 10,
+      saves: 30,
+      goals: 1,
+      keyPasses: 2,
+    });
+    expect(sonuc.totalMatches).toBe(10);
+    expect(sonuc.saves).toBe(30);
+    expect(sonuc.goals).toBeNull();
+    expect(sonuc.keyPasses).toBeNull();
   });
 });

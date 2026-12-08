@@ -83,6 +83,8 @@ describe("createPlayer", () => {
     const kaydedilen = Player.create.mock.calls[0][0];
     expect(kaydedilen.shotsOnTarget).toBe(30);
     expect(kaydedilen.headerShots).toBe(7);
+    // Elle eklenen oyuncu veri çekme komutunda korunur
+    expect(kaydedilen.elleDuzenlendi).toBe(true);
   });
 
   it("ligde olmayan takıma oyuncu eklememeli", async () => {
@@ -253,5 +255,40 @@ describe("Yetki ve kayıt", () => {
 
     expect(res.statusCode).toBe(400);
     expect(res._getJSONData().error).toMatch(/zaten kayıtlı/);
+  });
+
+  it("kayıtta yöneticilik başvurusu kabul etmemeli (başvuru panelden yapılır)", async () => {
+    User.findOne.mockResolvedValue(null);
+    User.prototype.save = jest.fn();
+    const res = httpMocks.createResponse();
+
+    await authController.register(
+      istek({
+        body: {
+          name: "veli",
+          email: "veli@b.com",
+          password: "123456",
+          requestAdmin: true,
+          requestedTeam: "Galatasaray",
+          adminReason: "test",
+        },
+      }),
+      res,
+    );
+
+    expect(res.statusCode).toBe(201);
+    const olusan = User.mock.calls[0][0];
+    expect(olusan.role).toBe("Kullanıcı");
+    expect(olusan.adminRequested).toBeUndefined();
+    expect(olusan.responsibleTeam).toBeUndefined();
+  });
+});
+
+describe("normalizeTeam", () => {
+  it("Türkçe ve diğer aksanlı harfleri aynı biçime getirmeli", () => {
+    const { normalizeTeam } = require("../utils/takim");
+    expect(normalizeTeam("Edin Džeko")).toBe("edindzeko");
+    expect(normalizeTeam("Dušan Tadić")).toBe("dusantadic");
+    expect(normalizeTeam("İstanbul Başakşehir")).toBe("istanbulbasaksehir");
   });
 });
