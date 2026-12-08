@@ -92,9 +92,11 @@ async function takimiYenidenAdlandir(takim, yeniAd, mevcutlar) {
     return;
   }
   const eskiAd = takim.name;
+  // Önce takım kaydedilir; başarısız olursa oyuncular ve adminler eski adda kalır
+  takim.name = yeniAd;
+  await takim.save();
   await Player.updateMany({ team: eskiAd }, { $set: { team: yeniAd } });
   await User.updateMany({ responsibleTeam: eskiAd }, { $set: { responsibleTeam: yeniAd } });
-  takim.name = yeniAd;
   console.log(`  ${eskiAd} -> ${yeniAd}`);
 }
 
