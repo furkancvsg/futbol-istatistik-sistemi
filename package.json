@@ -5,7 +5,9 @@
   "main": "app.js",
   "scripts": {
     "start": "node app.js",
-    "test": "jest"
+    "test": "jest",
+    "db:sifirla": "node scripts/db-sifirla.js",
+    "kurucu": "node scripts/kurucu-yap.js"
   },
   "keywords": [],
   "author": "",
