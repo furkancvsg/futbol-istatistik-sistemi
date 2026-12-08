@@ -20,15 +20,15 @@ function epostaIleBul(email) {
 
 const SIFRE_MIN_UZUNLUK = 6;
 
-// 1. HEM YENİ KAYITLARI ALAN HEM DE PANEL BAŞVURULARINI KİLİTLEYEN KURSUN GEÇİRMEZ SÜRÜM
+// 1. YENİ KAYIT
+// Kayıt sadece kullanıcı hesabı açar. Yöneticilik başvurusu giriş yaptıktan sonra
+// kullanıcı panelinden (/send-panel-request) yapılır; tek yol, tek kontrol.
 exports.register = async (req, res) => {
   try {
-    const { password, requestAdmin, requestedTeam } = req.body;
+    const { password } = req.body;
     const name = (req.body.name || "").toString().trim();
     const email = epostaDuzenle(req.body.email);
-    const adminReason = (req.body.adminReason || "").toString().trim();
 
-    // 1. Temel alan kontrolü
     if (!name || !email || !password) {
       return res.status(400).json({ error: "Lütfen tüm alanları doldurun!" });
     }
@@ -39,62 +39,26 @@ exports.register = async (req, res) => {
       });
     }
 
-    // Yönetici başvurusu varsa gerekçe ve ligde kayıtlı bir takım şart
-    let talepEdilenTakim = "";
-    if (requestAdmin) {
-      if (!adminReason) {
-        return res
-          .status(400)
-          .json({ error: "Yönetici başvurusu için gerekçe yazmalısınız." });
-      }
-      talepEdilenTakim = await resmiTakimAdi(requestedTeam);
-      if (!talepEdilenTakim) {
-        return res.status(400).json({
-          error: "Başvurduğunuz takım ligde kayıtlı değil. Listeden bir takım seçin.",
-        });
-      }
+    if (await epostaIleBul(email)) {
+      return res.status(400).json({ error: "Bu e-posta adresi zaten kayıtlı!" });
     }
 
-    // 2. E-posta kontrolü (büyük/küçük harf farkı gözetmeden)
-    let userByEmail = await epostaIleBul(email);
-
-    // Bu e-posta zaten kayıtlıysa reddet. (Önceden e-postayı bilen herkes, şifre
-    // sormadan başkasının hesabı adına yöneticilik başvurusu yapabiliyordu.
-    // Giriş yapmış kullanıcılar başvuruyu /send-panel-request üzerinden yapar.)
-    if (userByEmail) {
-      return res
-        .status(400)
-        .json({ error: "Bu e-posta adresi zaten kayıtlı!" });
+    if (await User.findOne({ username: name })) {
+      return res.status(400).json({ error: "Bu kullanıcı adı zaten alınmış." });
     }
 
-    // 3. Kullanıcı adı kontrolü (Yeni kayıt olan adamın ismi sistemde başkasıyla çakışmasın)
-    let userByName = await User.findOne({ username: name });
-    if (userByName) {
-      return res
-        .status(400)
-        .json({ error: "Bu kullanıcı adı zaten alınmış." });
-    }
-
-    // 4. SIFIRDAN YENİ KAYIT OLAN USER SENARYOSU
     const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(password, salt);
 
-    const newUser = new User({
+    await new User({
       username: name,
-      email: email,
+      email,
       password: hashedPassword,
       role: "Kullanıcı",
-      adminRequested: requestAdmin ? true : false,
-      responsibleTeam: requestAdmin ? talepEdilenTakim : "",
-      adminReason: requestAdmin ? adminReason : "",
-    });
-
-    await newUser.save(); // Aslanlar gibi veritabanına yazar!
+    }).save();
 
     return res.status(201).json({
-      message: requestAdmin
-        ? "Kullanıcı başarıyla oluşturuldu! Kurucu Admin onayı bekleniyor."
-        : "Kaydınız tamamlandı. Giriş yapabilirsiniz. 🎉",
+      message: "Kaydınız tamamlandı. Giriş yapabilirsiniz.",
     });
   } catch (error) {
     console.error("Kayıt hatası:", error);

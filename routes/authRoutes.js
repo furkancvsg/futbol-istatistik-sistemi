@@ -30,7 +30,7 @@ const requireRole = require("../middlewares/requireRole");
  * /api/auth/register:
  *   post:
  *     tags: [Kimlik]
- *     summary: Yeni kullanıcı kaydı (isteğe bağlı adminlik başvurusuyla)
+ *     summary: Yeni kullanıcı kaydı (yöneticilik başvurusu giriş yaptıktan sonra yapılır)
  *     requestBody:
  *       required: true
  *       content:
@@ -42,12 +42,9 @@ const requireRole = require("../middlewares/requireRole");
  *               name: { type: string, example: furkan }
  *               email: { type: string, example: furkan@ornek.com }
  *               password: { type: string, minLength: 6, example: gizli123 }
- *               requestAdmin: { type: boolean, example: false }
- *               requestedTeam: { type: string, description: "Ligde kayıtlı bir takım (requestAdmin true ise zorunlu)" }
- *               adminReason: { type: string, description: "requestAdmin true ise zorunlu" }
  *     responses:
  *       201: { description: Kayıt oluşturuldu }
- *       400: { description: "Eksik alan, kısa şifre, kayıtlı e-posta/kullanıcı adı veya ligde olmayan takım" }
+ *       400: { description: "Eksik alan, kısa şifre veya kayıtlı e-posta/kullanıcı adı" }
  */
 router.post("/register", authController.register);
 
