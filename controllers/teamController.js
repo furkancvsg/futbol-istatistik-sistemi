@@ -41,7 +41,7 @@ exports.createTeam = async (req, res) => {
   try {
     const userRole = req.user.role;
 
-    // Yetki Kontrolü: Düz takım adminleri takım ekleyemez kanka!
+    // Yetki Kontrolü: Düz takım adminleri takım ekleyemez
     if (userRole !== "Kurucu Admin" && userRole !== "Süper Admin") {
       return res.status(403).json({
         error:
@@ -95,7 +95,7 @@ exports.deleteTeam = async (req, res) => {
   try {
     const userRole = req.user.role;
 
-    // Yetki Kontrolü: Yetkisiz adam takımı silemez kanka
+    // Yetki Kontrolü: Yetkisiz adam takımı silemez
     if (userRole !== "Kurucu Admin" && userRole !== "Süper Admin") {
       return res.status(403).json({
         error:

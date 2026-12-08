@@ -30,19 +30,10 @@ let selectedTeam = null;
 let currentSortKey = null;
 let currentSortOrder = "desc";
 
-// --- 1. SİTEYE GİRİŞTE MEVKİLERİ HAZIRLAMA (👑 MEVKİ SIRALAMASI SABİTLENDİ) ---
+// --- 1. SAYFA AÇILIŞI ---
 window.onload = () => {
-  const positionSelect = document.getElementById("p-position");
-  if (positionSelect) {
-    positionSelect.innerHTML = `
-      <option value="Kaleci">Kaleci</option>
-      <option value="Defans">Defans</option>
-      <option value="Bek">Bek</option>
-      <option value="Orta Saha">Orta Saha</option>
-      <option value="Kanat">Kanat</option>
-      <option value="Forvet">Forvet</option>
-    `;
-  }
+  // İstatistik kutuları seçili mevkiyle uyumlu olsun (mevki listesi index.html'de)
+  if (document.getElementById("p-position")) onPositionChange();
 
   const token =
     localStorage.getItem("token") || sessionStorage.getItem("token");
@@ -231,6 +222,13 @@ async function checkMyRequestStatus() {
         }
       } else {
         badgeContainer.innerHTML = `<span class="badge bg-success p-2 shadow-sm">🟢 Yeni Başvuruya Açık</span>`;
+        document.getElementById("req-reason-input").disabled = false;
+        document.getElementById("req-team-select").disabled = false;
+        const reqBtn = document.querySelector("#user-request-panel button");
+        if (reqBtn) {
+          reqBtn.disabled = false;
+          reqBtn.textContent = "🚀 Başvuruyu Gönder";
+        }
       }
     }
   } catch (err) {
@@ -244,20 +242,19 @@ async function sendAdminRequest() {
 
   if (!adminReason)
     return alert(
-      "Lütfen yöneticilik talebiniz için kısa bir gerekçe yazınız kanka!",
+      "Lütfen yöneticilik talebiniz için kısa bir gerekçe yazınız.",
     );
 
-  // Giriş yapmış kullanıcının token'ını hafızadan çekiyoruz bro
   const currentToken =
     localStorage.getItem("token") || sessionStorage.getItem("token");
 
   try {
-    // 🚨 ARTIK REGISTER DEĞİL, SADECE PANEL İÇİN ÖZEL YAZDIĞIMIZ TALEBE ŞUTLUYORUZ!
+    // Giriş yapmış kullanıcının yöneticilik başvurusu
     const res = await fetch("/api/auth/send-panel-request", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Authorization: "Bearer " + currentToken, // Ben içerideki adamım diyoruz
+        Authorization: "Bearer " + currentToken, 
       },
       body: JSON.stringify({
         adminReason,
@@ -270,7 +267,7 @@ async function sendAdminRequest() {
     if (res.ok) {
       alert(
         data.message ||
-          "Yöneticilik başvurunuz Kurucu Admin onay listesine başarıyla şutlanmıştır! 👑",
+          "Yöneticilik başvurunuz Kurucu Admin onay listesine gönderildi. 👑",
       );
       checkMyRequestStatus();
     } else {
@@ -278,7 +275,7 @@ async function sendAdminRequest() {
     }
   } catch (err) {
     console.error(err);
-    alert("Başvuru gönderilirken bir hata oluştu bro.");
+    alert("Başvuru gönderilirken bir hata oluştu.");
   }
 }
 async function toggleReasonField() {
@@ -371,26 +368,8 @@ async function login() {
     const data = await res.json();
 
     if (res.ok) {
-      let responsibleTeam = data.responsibleTeam || "";
-      let username = data.username || "";
-
-      if (data.token) {
-        try {
-          const base64Url = data.token.split(".")[1];
-          const base64 = base64Url.replace(/-/g, "+").replace(/_/g, "/");
-          const payload = JSON.parse(window.atob(base64));
-          responsibleTeam = payload.responsibleTeam || "";
-          username = payload.username || payload.name || "";
-        } catch (e) {
-          console.error("Token ayrıştırma hatası:", e);
-        }
-      }
-
-      if (!username) {
-        username = email.split("@")[0];
-      }
-
-      // ... (Giriş başarılı olduktan sonraki kısım) ...
+      const responsibleTeam = data.responsibleTeam || "";
+      const username = data.username || "";
 
       if (rememberMe) {
         localStorage.setItem("token", data.token);
@@ -462,24 +441,7 @@ function renderPlayerList(players) {
   const isAdmin =
     role === "Admin" || role === "Kurucu Admin" || role === "Süper Admin";
 
-  // 🚨 TÜRKÇE HARF VE GİZLİ BOŞLUK KİLİDİNİ KIRAN İÇ FONKSİYON kanka:
-  const garantiTemizle = (metin) => {
-    if (!metin) return "";
-    return metin
-      .toString()
-      .trim()
-      .toLowerCase()
-      .replace(/ğ/g, "g")
-      .replace(/ü/g, "u")
-      .replace(/ş/g, "s")
-      .replace(/ı/g, "i")
-      .replace(/ö/g, "o")
-      .replace(/ç/g, "c")
-      .replace(/İ/g, "i")
-      .replace(/[^a-z0-9]/g, "");
-  };
-
-  const temizUserTeam = garantiTemizle(userTeam);
+  const temizUserTeam = temizleMetin(userTeam);
 
   // 👑 ESAME SIRALAMASI: KALECİDEN FORVETE DOĞRU KUSURSUZ SIRALANDI
   const categories = [
@@ -582,7 +544,7 @@ function renderPlayerList(players) {
     }
 
     html += `
-      <h5 class="mt-3 text-secondary fw-bold" style="font-size:15px; border-left: 4px solid #0b1f33; padding-left:8px;">${cat} Bölgesi <span class="text-muted small fw-normal">(Sıralamak için sütun başlıklarına tıklayabilirsiniz bro)</span></h5>
+      <h5 class="mt-3 text-secondary fw-bold" style="font-size:15px; border-left: 4px solid #0b1f33; padding-left:8px;">${cat} Bölgesi <span class="text-muted small fw-normal">(Sıralamak için sütun başlıklarına tıklayabilirsiniz)</span></h5>
       <div class="table-responsive shadow-sm rounded mb-4">
         <table class="table table-sm table-hover align-middle bg-white m-0" style="font-size: 14px;">
             <thead style="background-color: #0b1f33; color: #ffffff;">
@@ -612,8 +574,7 @@ function renderPlayerList(players) {
                       tdFields += `<td class="text-center text-danger fw-bold">${checkData(p.saves)}</td><td class="text-center text-dark fw-bold">${checkData(p.goalsConceded)}</td><td class="text-center text-success fw-bold">${p.cleanSheets !== undefined && p.cleanSheets !== null && p.cleanSheets !== "" ? p.cleanSheets + " Maç" : checkData(p.cleanSheets)}</td>`;
                     }
 
-                    // 🚨 BURAYI SIFIR HATA PAYLI VE KANIRTAN KONTROLLE DEĞİŞTİRDİM BRO:
-                    const temizPlayerTeam = garantiTemizle(p.team || "");
+                    const temizPlayerTeam = temizleMetin(p.team || "");
 
                     const canManageThisPlayer =
                       role === "Kurucu Admin" ||
@@ -833,7 +794,7 @@ function editPlayer(id) {
   }
 
   editingPlayerId = id;
-  const btn = document.querySelector("#admin-actions button");
+  const btn = document.getElementById("player-save-btn");
   if (btn) {
     btn.textContent = "Değişiklikleri Kaydet 💾";
     btn.className = "btn btn-warning btn-sm w-100 fw-bold shadow-sm";
@@ -853,12 +814,32 @@ async function addPlayer() {
   if (!name || !team)
     return alert("Lütfen sporcu adı ve takım alanlarını eksiksiz doldurunuz.");
 
+  // Tüm istatistikler boş başlar, sadece seçili mevkinin kutuları doldurulur.
+  // Böylece düzenlemede mevki değişirse eski mevkinin verisi kalmaz.
   const playerData = {
     name,
     team,
     position,
     totalMatches: totalMatches !== "" ? totalMatches : null,
     starts11: starts11 !== "" ? starts11 : null,
+    goals: null,
+    assists: null,
+    xG: null,
+    dribbles: null,
+    crosses: null,
+    keyPasses: null,
+    passAccuracy: null,
+    shotsOnTarget: null,
+    headerShots: null,
+    foulsCommitted: null,
+    tackles: null,
+    interceptions: null,
+    duelsWon: null,
+    ballRecoveries: null,
+    longPassAccuracy: null,
+    saves: null,
+    cleanSheets: null,
+    goalsConceded: null,
   };
 
   if (position === "Kaleci") {
@@ -872,7 +853,6 @@ async function addPlayer() {
       concededInput && concededInput.value !== "" ? concededInput.value : null;
     playerData.cleanSheets =
       cleanInput && cleanInput.value !== "" ? cleanInput.value : null;
-    playerData.penaltiesSaved = null;
   }
 
   if (position === "Defans") {
@@ -1061,7 +1041,7 @@ async function addPlayer() {
     document.getElementById("p-totalmatches").value = "";
     document.getElementById("p-starts11").value = "";
     editingPlayerId = null;
-    const btn = document.querySelector("#admin-actions button");
+    const btn = document.getElementById("player-save-btn");
     if (btn) {
       btn.textContent = "💾 Sistemi Güncelle";
       btn.className = "btn btn-primary btn-sm w-100 fw-bold shadow-sm";
@@ -1082,9 +1062,12 @@ async function deletePlayer(id) {
       method: "DELETE",
       headers: { Authorization: "Bearer " + currentToken },
     });
+    const data = await res.json().catch(() => ({}));
     if (res.ok) {
       alert("Sporcu kaydı kaldırıldı.");
       fetchPlayers();
+    } else {
+      alert(data.error || "Sporcu silinemedi.");
     }
   } catch (err) {
     console.error(err);
@@ -1150,7 +1133,7 @@ async function renderLeagueTable() {
         .map((t) => `<option value="${escapeHtml(t.name)}">${escapeHtml(t.name)}</option>`)
         .join("");
   } catch (err) {
-    console.error("Lig tablosu render edilirken hata oluştu kanka:", err);
+    console.error("Lig tablosu çizilirken hata oluştu:", err);
   }
 }
 
@@ -1376,6 +1359,9 @@ async function removeAdminFromServer(userId, username) {
         "İlgili kullanıcının yönetici yetkileri başarıyla iptal edilmiştir. ❌",
       );
       fetchActiveAdmins();
+    } else {
+      const data = await res.json().catch(() => ({}));
+      alert(data.error || "Yetki iptal edilemedi.");
     }
   } catch (err) {
     console.error(err);
@@ -1391,7 +1377,7 @@ async function processAdminApproval(userId) {
       body: JSON.stringify({ targetRole }),
     });
     if (res.ok) {
-      alert("Yönetici yetkileri başarıyla tanımlanmıştır kanka! 👑");
+      alert("Yönetici yetkileri başarıyla tanımlanmıştır. 👑");
       location.reload();
     } else {
       const errorData = await res.json();
@@ -1447,6 +1433,6 @@ async function deleteTeamFromServer(teamId, teamName) {
       alert(data.error);
     }
   } catch (err) {
-    console.error("Takım silinirken hata oluştu kanka:", err);
+    console.error("Takım silinirken hata oluştu:", err);
   }
 }

@@ -9,7 +9,7 @@ const playerSchema = new mongoose.Schema(
       enum: ["Kaleci", "Defans", "Bek", "Orta Saha", "Kanat", "Forvet"],
       required: true,
     },
-    // Default: 0 kısıtlamaları kaldırıldı ki girilmeyen alanlar DB'ye null gitsin ve frontend "Veri Yok" diyebilsin kanka!
+    // Varsayılan değer yok: girilmeyen alan null kalır ve ekranda "Veri Yok" görünür
     totalMatches: { type: Number, required: false, min: 0 },
     starts11: { type: Number, required: false, min: 0 },
     goals: { type: Number, required: false, min: 0 },
@@ -27,7 +27,6 @@ const playerSchema = new mongoose.Schema(
     duelsWon: { type: Number, required: false, min: 0, max: 100 },
     ballRecoveries: { type: Number, required: false, min: 0 },
     longPassAccuracy: { type: Number, required: false, min: 0, max: 100 },
-    blockedShots: { type: Number, required: false, min: 0 },
     saves: { type: Number, required: false, min: 0 },
     cleanSheets: { type: Number, required: false, min: 0 },
     goalsConceded: { type: Number, required: false, min: 0 },
