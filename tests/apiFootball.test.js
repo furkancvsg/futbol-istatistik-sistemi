@@ -176,24 +176,24 @@ describe("turkceTakimAdi", () => {
 });
 
 describe("oyuncuKarari", () => {
-  const oyuncu = { name: "Mauro Icardi", team: "Galatasaray" };
+  const oyuncu = { name: "Mauro Icardi", teamId: "t-gs" };
 
   it("sistemde olmayan oyuncuyu eklemeli", () => {
     expect(oyuncuKarari([], oyuncu, 1, isSameTeam).islem).toBe("ekle");
   });
 
   it("API'den gelmiş ve düzenlenmemiş oyuncuyu güncellemeli", () => {
-    const kayit = { apiId: 1, name: "M. Icardi", team: "Galatasaray" };
+    const kayit = { apiId: 1, name: "M. Icardi", teamId: "t-gs" };
     expect(oyuncuKarari([kayit], oyuncu, 1, isSameTeam)).toEqual({ islem: "guncelle", kayit });
   });
 
   it("admin tarafından düzenlenmiş oyuncunun üzerine yazmamalı", () => {
-    const kayit = { apiId: 1, name: "M. Icardi", team: "Galatasaray", elleDuzenlendi: true };
+    const kayit = { apiId: 1, name: "M. Icardi", teamId: "t-gs", elleDuzenlendi: true };
     expect(oyuncuKarari([kayit], oyuncu, 1, isSameTeam).islem).toBe("koru");
   });
 
   it("aynı takımda aynı isimle elle eklenmiş oyuncuyu çoğaltmamalı ve korumalı", () => {
-    const kayit = { name: "mauro icardi", team: "Galatasaray" };
+    const kayit = { name: "mauro icardi", teamId: "t-gs" };
     expect(oyuncuKarari([kayit], oyuncu, 1, isSameTeam).islem).toBe("koru");
   });
 });

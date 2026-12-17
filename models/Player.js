@@ -3,7 +3,14 @@ const mongoose = require("mongoose");
 const playerSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true },
-    team: { type: String, required: true },
+    // Oyuncunun takımı kimlikle bağlıdır; takım adı değişince oyuncular etkilenmez.
+    // API çıktısında takım adı "team" alanıyla eklenir (bkz. utils/oyuncuCiktisi.js).
+    teamId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Team",
+      required: true,
+      index: true,
+    },
     // API-Football'dan çekilen oyuncuların kimliği (elle eklenenlerde boş)
     apiId: { type: Number, index: true },
     // Bir admin oyuncuyu elle ekleyip düzenlediyse true olur; veri çekme komutu

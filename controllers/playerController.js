@@ -1,15 +1,17 @@
 const Player = require("../models/Player");
-const { isSameTeam, resmiTakimAdi } = require("../utils/takim");
+const { isSameTeam, takimBul, takimAdi } = require("../utils/takim");
 const {
   oyuncuVerisiniHazirla,
   tutarlilikHatasi,
 } = require("../utils/oyuncuVerisi");
+const { oyuncuCiktisi } = require("../utils/oyuncuCiktisi");
 
 // 1. Tüm Futbolcuları Listele (READ)
 exports.getAllPlayers = async (req, res) => {
   try {
-    const players = await Player.find();
-    res.status(200).json(players);
+    // Takım adı, teamId üzerinden Team koleksiyonundan doldurulur
+    const players = await Player.find().populate("teamId", "name").lean();
+    res.status(200).json(players.map((p) => oyuncuCiktisi(p)));
   } catch (err) {
     res.status(500).json({ error: "Veriler alınamadı." });
   }
@@ -30,18 +32,19 @@ exports.createPlayer = async (req, res) => {
         .json({ error: "Oyuncu adı, takımı ve mevkisi zorunludur." });
     }
 
-    // Oyuncu sadece ligde kayıtlı bir takıma eklenebilir; adı da takımın
-    // resmi adıyla kaydedilir ("fenerbahce" -> "Fenerbahçe").
-    const takim = await resmiTakimAdi(veri.team);
+    // Oyuncu sadece ligde kayıtlı bir takıma eklenebilir ve takımına
+    // kimliğiyle bağlanır ("fenerbahce" -> Fenerbahçe takımının _id'si).
+    const takim = await takimBul(veri.team);
     if (!takim) {
       return res
         .status(400)
         .json({ error: `"${veri.team}" adında bir takım ligde kayıtlı değil.` });
     }
-    veri.team = takim;
+    delete veri.team;
+    veri.teamId = takim._id;
 
     // --- ROL BAZLI YETKİLENDİRME (RBAC) DUVARI ---
-    if (userRole === "Admin" && !isSameTeam(userTeam, takim)) {
+    if (userRole === "Admin" && !isSameTeam(userTeam, takim.name)) {
       return res.status(403).json({
         error: `Yetki Reddedildi! Siz sadece (${userTeam}) takımına oyuncu ekleyebilirsiniz. Başka takımların verisini değiştiremezsiniz! ❌`,
       });
@@ -51,9 +54,10 @@ exports.createPlayer = async (req, res) => {
     if (tutarsizlik) return res.status(400).json({ error: tutarsizlik });
 
     const newPlayer = await Player.create({ ...veri, elleDuzenlendi: true });
-    return res
-      .status(201)
-      .json({ message: "Oyuncu başarıyla eklendi! 📋", player: newPlayer });
+    return res.status(201).json({
+      message: "Oyuncu başarıyla eklendi! 📋",
+      player: oyuncuCiktisi(newPlayer, takim.name),
+    });
   } catch (err) {
     console.error("Oyuncu ekleme hatası backend detay:", err);
     return res.status(400).json({
@@ -88,23 +92,27 @@ exports.updatePlayer = async (req, res) => {
       }
     }
 
+    const mevcutTakimAdi = await takimAdi(playerToUpdate.teamId);
+    let yeniTakimAdi = mevcutTakimAdi;
+
     if (veri.team) {
-      const takim = await resmiTakimAdi(veri.team);
+      const takim = await takimBul(veri.team);
       if (!takim) {
         return res
           .status(400)
           .json({ error: `"${veri.team}" adında bir takım ligde kayıtlı değil.` });
       }
-      veri.team = takim;
+      delete veri.team;
+      veri.teamId = takim._id;
+      yeniTakimAdi = takim.name;
     }
 
     // Takım Admini sadece kendi takımının oyuncusunu güncelleyebilir ve
     // oyuncuyu başka bir takıma taşıyamaz.
     if (currentRole === "Admin") {
-      const yeniTakim = veri.team || playerToUpdate.team;
       if (
-        !isSameTeam(currentResponsibleTeam, playerToUpdate.team) ||
-        !isSameTeam(currentResponsibleTeam, yeniTakim)
+        !isSameTeam(currentResponsibleTeam, mevcutTakimAdi) ||
+        !isSameTeam(currentResponsibleTeam, yeniTakimAdi)
       ) {
         return res.status(403).json({
           error: `Erişim Engellendi! Yalnızca sorumlu olduğunuz (${currentResponsibleTeam}) kulübünün sporcu bilgilerini güncelleyebilirsiniz.`,
@@ -128,7 +136,7 @@ exports.updatePlayer = async (req, res) => {
 
     res.status(200).json({
       message: "Oyuncu bilgileri başarıyla güncellendi.",
-      player: updatedPlayer,
+      player: oyuncuCiktisi(updatedPlayer, yeniTakimAdi),
     });
   } catch (err) {
     console.error("Oyuncu güncelleme hatası backend:", err);
@@ -153,7 +161,7 @@ exports.deletePlayer = async (req, res) => {
     }
 
     if (userRole === "Admin") {
-      if (!isSameTeam(userTeam, player.team)) {
+      if (!isSameTeam(userTeam, await takimAdi(player.teamId))) {
         return res.status(403).json({
           error: `Erişim Engellendi! Yalnızca sorumlu olduğunuz (${userTeam}) kulübünün sporcu kayıtlarını silebilirsiniz.`,
         });

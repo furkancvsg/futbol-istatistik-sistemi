@@ -1,7 +1,7 @@
 // =====================================================================
 // Süper Lig Scout - ön yüz
 // Bölümler: yardımcılar, oturum, giriş/kayıt, puan tablosu, oyuncu listesi,
-// oyuncu formu, yöneticilik başvurusu, Kurucu Admin paneli
+// oyuncu formu, oyuncu karşılaştırma, yöneticilik başvurusu, Kurucu Admin paneli
 // =====================================================================
 
 // ---------- Yardımcılar ----------
@@ -136,18 +136,62 @@ const MEVKI_RENKLERI = {
 const MEVKILER = Object.keys(MEVKI_ALANLARI);
 const deger = (x) => x !== undefined && x !== null && x !== "";
 
-function hucre(alan, x) {
+function hucre(alan, x, { macBasi = false } = {}) {
   if (!deger(x)) return `<span class="veri-yok" title="Veri yok">–</span>`;
   const tanim = ALANLAR[alan] || {};
   if (tanim.yuzde) return `%${x}`;
+  if (macBasi) return Number(x).toFixed(2);
   if (tanim.ondalik) return Number(x).toFixed(1);
   return x;
+}
+
+// ---------- Toplam / maç başı gösterimi ----------
+
+// Oyuncu listesi toplam değerleri mi yoksa maç başı değerleri mi gösteriyor
+let gosterim = (() => {
+  try {
+    return localStorage.getItem("gosterim") === "macbasi" ? "macbasi" : "toplam";
+  } catch {
+    return "toplam";
+  }
+})();
+
+// Maç ve ilk 11 sayısı ile yüzdeler maç başına çevrilmez
+const MAC_BASINA_CEVRILMEZ = ["totalMatches", "starts11"];
+const macBasinaCevrilir = (alan) =>
+  !MAC_BASINA_CEVRILMEZ.includes(alan) && !(ALANLAR[alan] && ALANLAR[alan].yuzde);
+
+// Listede gösterilen ve sıralamada kullanılan değer (veri yoksa null)
+function gosterilenDeger(oyuncu, alan) {
+  if (gosterim === "macbasi" && macBasinaCevrilir(alan)) return macBasiDeger(oyuncu, alan);
+  return deger(oyuncu[alan]) ? Number(oyuncu[alan]) : null;
+}
+
+function gosterimSec(yeni) {
+  gosterim = yeni === "macbasi" ? "macbasi" : "toplam";
+  try {
+    localStorage.setItem("gosterim", gosterim);
+  } catch {
+    // Tarayıcı depolamaya izin vermiyorsa seçim sadece bu sayfada geçerli
+  }
+  gosterimDugmeleriniGuncelle();
+  listeyiGoster();
+}
+
+function gosterimDugmeleriniGuncelle() {
+  for (const tur of ["toplam", "macbasi"]) {
+    const btn = document.getElementById(`gosterim-${tur}`);
+    if (!btn) continue;
+    btn.classList.toggle("aktif", gosterim === tur);
+    btn.setAttribute("aria-pressed", String(gosterim === tur));
+  }
 }
 
 // ---------- Sayfa açılışı ----------
 
 window.onload = () => {
   onPositionChange();
+  gosterimDugmeleriniGuncelle();
   if (depoOku("token") && depoOku("role")) showDashboard();
   else showLogin();
 };
@@ -442,6 +486,8 @@ async function fetchPlayers() {
     allPlayers = await res.json();
     listeyiGoster();
     renderSummary();
+    karsilastirmaListesiniDoldur();
+    karsilastirmayiCiz();
   } catch (err) {
     console.error("Oyuncular yüklenemedi:", err);
   }
@@ -459,14 +505,17 @@ function listeyiGoster() {
       (p) => temizleMetin(p.name).includes(arama) || temizleMetin(p.team).includes(arama),
     );
     baslik.textContent = "Arama sonuçları";
-    alt.innerHTML = `${bulunanlar.length} oyuncu bulundu. ${geriLinki}`;
+    alt.innerHTML = `${bulunanlar.length} oyuncu bulundu${gosterim === "macbasi" ? " · Değerler maç başına" : ""}. ${geriLinki}`;
     return renderPlayerList(bulunanlar);
   }
 
   if (selectedTeam) {
-    const kadro = allPlayers.filter((p) => temizleMetin(p.team) === temizleMetin(selectedTeam));
+    // Oyuncular takıma kimlikle bağlı: kadro teamId ile süzülür
+    const takim = takimlar.find((t) => temizleMetin(t.name) === temizleMetin(selectedTeam));
+    const kadro = takim ? allPlayers.filter((p) => String(p.teamId) === String(takim._id)) : [];
     baslik.textContent = selectedTeam;
-    alt.innerHTML = `${kadro.length} oyuncu · Sıralamak için sütun başlığına tıkla. ${geriLinki}`;
+    const birim = gosterim === "macbasi" ? " · Değerler maç başına" : "";
+    alt.innerHTML = `${kadro.length} oyuncu${birim} · Sıralamak için sütun başlığına tıkla. ${geriLinki}`;
     return renderPlayerList(kadro);
   }
 
@@ -512,9 +561,18 @@ function renderPlayerList(players) {
       (alan) => alan === "totalMatches" || grup.some((p) => deger(p[alan])),
     );
 
+    const macBasi = gosterim === "macbasi";
+    // Maç başı görünümde az maç oynayanın oranı şişebilir (1 maç 1 gol = 1.00):
+    // bu oyuncular sıralamada en sona alınır ve soluk gösterilir.
+    const azMac = (p) => macBasi && !(Number(p.totalMatches) >= KIYAS_MIN_MAC);
+
     if (currentSortKey && sutunlar.includes(currentSortKey)) {
-      const sayi = (p) => (deger(p[currentSortKey]) ? Number(p[currentSortKey]) : -Infinity);
-      grup.sort((a, b) => (currentSortOrder === "desc" ? sayi(b) - sayi(a) : sayi(a) - sayi(b)));
+      const sayi = (p) => gosterilenDeger(p, currentSortKey) ?? -Infinity;
+      grup.sort(
+        (a, b) =>
+          azMac(a) - azMac(b) ||
+          (currentSortOrder === "desc" ? sayi(b) - sayi(a) : sayi(a) - sayi(b)),
+      );
     } else {
       grup.sort((a, b) => (Number(b.totalMatches) || 0) - (Number(a.totalMatches) || 0));
     }
@@ -522,7 +580,8 @@ function renderPlayerList(players) {
     const basliklar = sutunlar
       .map((alan) => {
         const t = ALANLAR[alan];
-        return `<th class="sayi siralanabilir ${currentSortKey === alan ? "aktif" : ""}" title="${t.baslik || t.etiket}" onclick="toggleSort('${alan}')">${t.etiket}${okIsareti(alan)}</th>`;
+        const ek = macBasi && macBasinaCevrilir(alan) ? " (maç başı)" : "";
+        return `<th class="sayi siralanabilir ${currentSortKey === alan ? "aktif" : ""}" title="${t.baslik || t.etiket}${ek}" onclick="toggleSort('${alan}')">${t.etiket}${okIsareti(alan)}</th>`;
       })
       .join("");
 
@@ -540,12 +599,15 @@ function renderPlayerList(players) {
                </td>`
             : `<td class="text-end pe-3"><span class="yetki-yok" title="Sadece kendi takımının oyuncularını düzenleyebilirsin">Yetki yok</span></td>`;
         const hucreler = sutunlar
-          .map((alan) => `<td class="sayi ${ALANLAR[alan].vurgu ? "vurgu" : ""}">${hucre(alan, p[alan])}</td>`)
+          .map((alan) => {
+            const cevir = macBasi && macBasinaCevrilir(alan);
+            return `<td class="sayi ${ALANLAR[alan].vurgu ? "vurgu" : ""}">${hucre(alan, gosterilenDeger(p, alan), { macBasi: cevir })}</td>`;
+          })
           .join("");
         return `
-          <tr>
+          <tr class="${azMac(p) ? "az-mac" : ""}" ${azMac(p) ? `title="${KIYAS_MIN_MAC} maçtan az oynadı; maç başı değerler yanıltıcı olabilir"` : ""}>
             <td class="ps-3">
-              <div class="oyuncu-adi">${escapeHtml(p.name)}</div>
+              <div class="oyuncu-adi">${escapeHtml(p.name)}<button class="kiyas-btn" title="Karşılaştırmaya ekle" onclick="karsilastirmayaEkle('${p._id}')">Kıyasla</button></div>
               ${tekTakim ? "" : `<div class="oyuncu-takim">${escapeHtml(p.team)}</div>`}
             </td>
             ${hucreler}
@@ -684,6 +746,224 @@ async function deletePlayer(id) {
   } catch (err) {
     console.error(err);
   }
+}
+
+// ---------- Oyuncu karşılaştırma (radar grafiği) ----------
+
+// Grafikteki değer, oyuncunun kendi mevkisinde en az bu kadar maç oynamış
+// oyuncular arasındaki yüzdelik dilimidir. Az maçlı oyuncular kıyas havuzunu bozmasın.
+const KIYAS_MIN_MAC = 5;
+// Düşük olmasının iyi olduğu istatistikler: yüzdelikleri ters çevrilir
+const AZI_IYI = ["foulsCommitted", "goalsConceded"];
+const KIYAS_RENKLERI = ["#2563eb", "#ea580c"];
+
+let kiyasIdleri = [null, null];
+let kiyasGrafigi = null;
+
+// Sayım istatistiklerini maç başına çevirir; yüzde alanları olduğu gibi kalır.
+// Maç sayısı yoksa ya da 0 ise null döner.
+function macBasiDeger(oyuncu, alan) {
+  const x = oyuncu[alan];
+  if (!deger(x)) return null;
+  if (ALANLAR[alan] && ALANLAR[alan].yuzde) return Number(x);
+  const mac = Number(oyuncu.totalMatches);
+  if (!mac) return null;
+  return Number(x) / mac;
+}
+
+// Oyuncunun bir istatistikte mevkisindeki oyunculara göre yüzdelik dilimi (0-100)
+function yuzdelikDilim(oyuncu, alan) {
+  const kendi = macBasiDeger(oyuncu, alan);
+  if (kendi === null) return null;
+  const havuz = allPlayers
+    .filter((p) => p.position === oyuncu.position && Number(p.totalMatches) >= KIYAS_MIN_MAC)
+    .map((p) => macBasiDeger(p, alan))
+    .filter((x) => x !== null);
+  if (havuz.length === 0) return null;
+  const altinda = havuz.filter((x) => x < kendi).length;
+  const esit = havuz.filter((x) => x === kendi).length;
+  const dilim = Math.round(((altinda + esit / 2) / havuz.length) * 100);
+  return AZI_IYI.includes(alan) ? 100 - dilim : dilim;
+}
+
+const kiyasEtiketi = (p) => `${p.name} · ${p.team}`;
+
+function karsilastirmaListesiniDoldur() {
+  const liste = document.getElementById("cmp-liste");
+  if (!liste) return;
+  liste.innerHTML = allPlayers
+    .map((p) => `<option value="${escapeHtml(kiyasEtiketi(p))}"></option>`)
+    .join("");
+}
+
+function karsilastirmaSecimi(sira, metin) {
+  const oyuncu = allPlayers.find((p) => kiyasEtiketi(p) === metin.trim());
+  if (!oyuncu && metin.trim()) return bildir("Listeden bir oyuncu seç.", "hata");
+  kiyasIdleri[sira] = oyuncu ? String(oyuncu._id) : null;
+  karsilastirmayiCiz();
+}
+
+// Listedeki "Kıyasla" butonu: oyuncuyu boş olan ilk yuvaya koyar
+function karsilastirmayaEkle(id) {
+  id = String(id);
+  if (kiyasIdleri.includes(id)) {
+    bildir("Bu oyuncu zaten karşılaştırmada.", "bilgi");
+  } else {
+    const bos = kiyasIdleri.indexOf(null);
+    // İki yuva da doluysa ikinci oyuncunun yerine geçer
+    kiyasIdleri[bos === -1 ? 1 : bos] = id;
+  }
+  karsilastirmayiCiz();
+  document.getElementById("compare-card").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function karsilastirmayiTemizle() {
+  kiyasIdleri = [null, null];
+  karsilastirmayiCiz();
+}
+
+// İki oyuncunun ortak gösterilebilir istatistikleri: iki mevkide de olan ve
+// iki oyuncuda da verisi bulunan alanlar
+function ortakAlanlar(a, b) {
+  return MEVKI_ALANLARI[a.position].filter(
+    (alan) =>
+      MEVKI_ALANLARI[b.position].includes(alan) &&
+      yuzdelikDilim(a, alan) !== null &&
+      yuzdelikDilim(b, alan) !== null,
+  );
+}
+
+function kiyasHucresi(oyuncu, alan, kazanan) {
+  const toplam = hucre(alan, oyuncu[alan]);
+  const macBasi =
+    ALANLAR[alan].yuzde || !deger(oyuncu[alan])
+      ? ""
+      : `<span class="mac-basi">${macBasiDeger(oyuncu, alan).toFixed(2)} / maç</span>`;
+  return `<td class="sayi ${kazanan ? "kazanan" : ""}">${toplam}${macBasi}</td>`;
+}
+
+function karsilastirmayiCiz() {
+  const sonuc = document.getElementById("cmp-sonuc");
+  if (!sonuc) return;
+  const secilenler = kiyasIdleri.map((id) => allPlayers.find((p) => String(p._id) === id) || null);
+
+  // Seçim kutularını güncel tut (oyuncu silinmiş olabilir)
+  ["cmp-a", "cmp-b"].forEach((kutu, i) => {
+    document.getElementById(kutu).value = secilenler[i] ? kiyasEtiketi(secilenler[i]) : "";
+    if (!secilenler[i]) kiyasIdleri[i] = null;
+  });
+
+  if (kiyasGrafigi) {
+    kiyasGrafigi.destroy();
+    kiyasGrafigi = null;
+  }
+
+  const [a, b] = secilenler;
+  if (!a || !b) {
+    sonuc.innerHTML = `<div class="bos-durum"><strong>${a || b ? "Bir oyuncu daha seç" : "İki oyuncu seç"}</strong>Aynı ya da yakın mevkideki iki oyuncu en anlamlı karşılaştırmayı verir.</div>`;
+    return;
+  }
+
+  const alanlar = ortakAlanlar(a, b);
+  if (alanlar.length < 3) {
+    sonuc.innerHTML = `<div class="bos-durum"><strong>Ortak istatistik yetersiz</strong>${escapeHtml(a.position)} ile ${escapeHtml(b.position)} arasında grafik çizilecek kadar ortak veri yok. Yakın mevkiden bir oyuncu seç.</div>`;
+    return;
+  }
+
+  const dilimler = [a, b].map((p) => alanlar.map((alan) => yuzdelikDilim(p, alan)));
+
+  const satirlar = alanlar
+    .map((alan, i) => {
+      const [da, db] = [dilimler[0][i], dilimler[1][i]];
+      return `
+        <tr>
+          <td class="ps-3">${ALANLAR[alan].baslik || ALANLAR[alan].etiket}</td>
+          ${kiyasHucresi(a, alan, da > db)}
+          ${kiyasHucresi(b, alan, db > da)}
+        </tr>`;
+    })
+    .join("");
+
+  const ayniMevki = a.position === b.position;
+  const azMac = [a, b].filter((p) => Number(p.totalMatches) < KIYAS_MIN_MAC);
+
+  sonuc.innerHTML = `
+    <div class="row g-4 align-items-start">
+      <div class="col-lg-6">
+        <div class="kiyas-grafik"><canvas id="cmp-radar" aria-label="İki oyuncunun radar grafiği" role="img"></canvas></div>
+      </div>
+      <div class="col-lg-6">
+        <div class="tablo-kap">
+          <table class="tablo kiyas-tablo">
+            <thead>
+              <tr>
+                <th class="ps-3">İstatistik</th>
+                <th class="sayi" style="color:${KIYAS_RENKLERI[0]}">${escapeHtml(a.name)}</th>
+                <th class="sayi" style="color:${KIYAS_RENKLERI[1]}">${escapeHtml(b.name)}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="ps-3">Mevki · Maç</td>
+                <td class="sayi">${escapeHtml(a.position)} · ${hucre("totalMatches", a.totalMatches)}</td>
+                <td class="sayi">${escapeHtml(b.position)} · ${hucre("totalMatches", b.totalMatches)}</td>
+              </tr>
+              ${satirlar}
+            </tbody>
+          </table>
+        </div>
+        <p class="kiyas-not mt-2 mb-0">
+          Kalın değer, mevkisine göre daha üst dilimde olan oyuncuyu gösterir. Sayılar maç başına çevrilerek kıyaslanır; faul ve yenilen golde az olan iyidir.
+          ${ayniMevki ? "" : " Oyuncular farklı mevkide: her biri kendi mevkisindeki oyunculara göre değerlendirilir."}
+          ${azMac.length ? ` ${azMac.map((p) => escapeHtml(p.name)).join(" ve ")} ${KIYAS_MIN_MAC} maçtan az oynadı; dilim yanıltıcı olabilir.` : ""}
+        </p>
+      </div>
+    </div>`;
+
+  if (typeof Chart === "undefined") return; // grafik kütüphanesi yüklenemediyse tablo yine de görünür
+
+  const veriSeti = (p, i) => ({
+    label: p.name,
+    data: dilimler[i],
+    borderColor: KIYAS_RENKLERI[i],
+    backgroundColor: KIYAS_RENKLERI[i] + "26",
+    pointBackgroundColor: KIYAS_RENKLERI[i],
+    borderWidth: 2,
+    pointRadius: 3,
+  });
+
+  kiyasGrafigi = new Chart(document.getElementById("cmp-radar"), {
+    type: "radar",
+    data: {
+      labels: alanlar.map((alan) => ALANLAR[alan].etiket),
+      datasets: [veriSeti(a, 0), veriSeti(b, 1)],
+    },
+    options: {
+      maintainAspectRatio: false,
+      scales: {
+        r: {
+          min: 0,
+          max: 100,
+          ticks: { stepSize: 25, display: false },
+          grid: { color: "#e5e9f0" },
+          angleLines: { color: "#e5e9f0" },
+          pointLabels: { font: { family: "Inter", size: 12, weight: "600" }, color: "#334155" },
+        },
+      },
+      plugins: {
+        legend: { position: "bottom", labels: { font: { family: "Inter" }, usePointStyle: true, boxWidth: 8, boxHeight: 8 } },
+        tooltip: {
+          callbacks: {
+            label: (ctx) => {
+              const oyuncu = [a, b][ctx.datasetIndex];
+              const alan = alanlar[ctx.dataIndex];
+              return ` ${oyuncu.name}: ${ctx.raw}. yüzdelik (${hucre(alan, oyuncu[alan])})`;
+            },
+          },
+        },
+      },
+    },
+  });
 }
 
 // ---------- Yöneticilik başvurusu (Kullanıcı) ----------

@@ -30,6 +30,11 @@ app.set("trust proxy", 1);
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(express.static(path.join(__dirname, "public")));
+// Grafik kütüphanesi CDN yerine npm paketinden sunulur (sürüm package.json'da sabit)
+app.use(
+  "/vendor/chart.js",
+  express.static(path.join(__dirname, "node_modules", "chart.js", "dist")),
+);
 
 // --- SWAGGER AYARLARI ---
 const swaggerOptions = {
@@ -75,8 +80,17 @@ if (require.main === module) {
     .connect(
       process.env.MONGO_URI || "mongodb://127.0.0.1:27017/futbol_kariyer_yeni_db",
     )
-    .then(() => {
+    .then(async () => {
       console.log("MongoDB bağlantısı kuruldu.");
+      // Eski veritabanlarında oyuncular takıma isimle bağlı olabilir
+      const eski = await mongoose.connection.db
+        .collection("players")
+        .countDocuments({ teamId: { $exists: false } });
+      if (eski > 0) {
+        console.warn(
+          `UYARI: ${eski} oyuncu takımına kimlikle bağlı değil. Düzeltmek için: npm run takim-bagla -- --evet`,
+        );
+      }
     })
     .catch((err) => {
       console.error("MongoDB bağlantısı kurulamadı:", err.message);

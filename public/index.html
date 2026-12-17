@@ -350,6 +350,57 @@
       }
       .kurucu-kart { border-top: 3px solid var(--sari); }
 
+      /* Toplam / maç başı geçişi */
+      .gosterim {
+        display: inline-flex;
+        flex: none;
+        background: #e9edf3;
+        border-radius: 11px;
+        padding: 3px;
+        height: 44px;
+      }
+      .gosterim button {
+        border: none;
+        background: transparent;
+        color: var(--soluk);
+        font-size: 13px;
+        font-weight: 600;
+        padding: 0 14px;
+        border-radius: 8px;
+        white-space: nowrap;
+      }
+      .gosterim button.aktif { background: #fff; color: var(--metin); box-shadow: 0 1px 3px rgba(15, 27, 45, 0.12); }
+      .az-mac td { opacity: 0.55; }
+
+      /* Oyuncu karşılaştırma */
+      .kiyas-btn {
+        border: 1px solid var(--cizgi);
+        background: #fff;
+        color: var(--soluk);
+        font-size: 11px;
+        font-weight: 600;
+        padding: 1px 7px;
+        border-radius: 6px;
+        margin-left: 6px;
+        vertical-align: 1px;
+      }
+      .kiyas-btn:hover { color: var(--mavi); border-color: #b9c9f5; background: var(--mavi-acik); }
+      .kiyas-secim { position: relative; }
+      .kiyas-secim .renk {
+        position: absolute;
+        left: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+      }
+      .kiyas-secim input { padding-left: 30px; }
+      .kiyas-grafik { position: relative; height: 360px; }
+      .kiyas-tablo td.kazanan { font-weight: 800; }
+      .kiyas-tablo .mac-basi { display: block; color: var(--soluk); font-size: 11.5px; font-weight: 500; }
+      .kiyas-not { color: var(--soluk); font-size: 12.5px; }
+
       /* Bildirimler */
       #bildirimler {
         position: fixed;
@@ -642,13 +693,44 @@
             <h2 id="player-list-title" class="h5 fw-bold mb-0">Oyuncular</h2>
             <div id="player-list-subtitle" class="text-secondary small">Bir takım seç ya da oyuncu ara.</div>
           </div>
-          <div class="arama" style="min-width: min(420px, 100%)">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-            <input type="text" id="search-input" class="form-control" placeholder="Oyuncu ya da takım ara" oninput="filterPlayers()" />
+          <div class="d-flex gap-2 align-items-center" style="width: min(560px, 100%)">
+            <div class="gosterim" role="group" aria-label="İstatistik gösterimi">
+              <button id="gosterim-toplam" class="aktif" aria-pressed="true" onclick="gosterimSec('toplam')">Toplam</button>
+              <button id="gosterim-macbasi" aria-pressed="false" onclick="gosterimSec('macbasi')" title="Sayım istatistiklerini oynadığı maç sayısına böler">Maç başı</button>
+            </div>
+            <div class="arama flex-grow-1" style="min-width: 0">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+              <input type="text" id="search-input" class="form-control" placeholder="Oyuncu ya da takım ara" oninput="filterPlayers()" />
+            </div>
           </div>
         </div>
 
         <div id="player-list-container"></div>
+
+        <!-- Oyuncu karşılaştırma -->
+        <div id="compare-card" class="kart mt-5">
+          <div class="kart-baslik">
+            <div>
+              <h2>Oyuncu karşılaştır</h2>
+              <p>İki oyuncu seç ya da listedeki <strong>Kıyasla</strong> butonunu kullan. Grafik, oyuncunun mevkisindeki diğer oyunculara göre yüzdelik dilimini gösterir.</p>
+            </div>
+            <button class="btn btn-sm btn-light border" onclick="karsilastirmayiTemizle()">Temizle</button>
+          </div>
+          <div class="kart-govde">
+            <div class="row g-2 mb-3">
+              <div class="col-md-6 kiyas-secim">
+                <span class="renk" style="background: #2563eb"></span>
+                <input id="cmp-a" class="form-control" list="cmp-liste" placeholder="1. oyuncu: isim yaz" onchange="karsilastirmaSecimi(0, this.value)" />
+              </div>
+              <div class="col-md-6 kiyas-secim">
+                <span class="renk" style="background: #ea580c"></span>
+                <input id="cmp-b" class="form-control" list="cmp-liste" placeholder="2. oyuncu: isim yaz" onchange="karsilastirmaSecimi(1, this.value)" />
+              </div>
+              <datalist id="cmp-liste"></datalist>
+            </div>
+            <div id="cmp-sonuc"></div>
+          </div>
+        </div>
 
         <!-- Kurucu Admin -->
         <div id="creator-panel" class="kart kurucu-kart mt-5" style="display: none">
@@ -684,6 +766,7 @@
     </div>
 
     <div id="bildirimler" aria-live="polite"></div>
+    <script src="/vendor/chart.js/chart.umd.min.js"></script>
     <script src="app.js"></script>
   </body>
 </html>
