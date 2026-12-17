@@ -136,18 +136,62 @@ const MEVKI_RENKLERI = {
 const MEVKILER = Object.keys(MEVKI_ALANLARI);
 const deger = (x) => x !== undefined && x !== null && x !== "";
 
-function hucre(alan, x) {
+function hucre(alan, x, { macBasi = false } = {}) {
   if (!deger(x)) return `<span class="veri-yok" title="Veri yok">–</span>`;
   const tanim = ALANLAR[alan] || {};
   if (tanim.yuzde) return `%${x}`;
+  if (macBasi) return Number(x).toFixed(2);
   if (tanim.ondalik) return Number(x).toFixed(1);
   return x;
+}
+
+// ---------- Toplam / maç başı gösterimi ----------
+
+// Oyuncu listesi toplam değerleri mi yoksa maç başı değerleri mi gösteriyor
+let gosterim = (() => {
+  try {
+    return localStorage.getItem("gosterim") === "macbasi" ? "macbasi" : "toplam";
+  } catch {
+    return "toplam";
+  }
+})();
+
+// Maç ve ilk 11 sayısı ile yüzdeler maç başına çevrilmez
+const MAC_BASINA_CEVRILMEZ = ["totalMatches", "starts11"];
+const macBasinaCevrilir = (alan) =>
+  !MAC_BASINA_CEVRILMEZ.includes(alan) && !(ALANLAR[alan] && ALANLAR[alan].yuzde);
+
+// Listede gösterilen ve sıralamada kullanılan değer (veri yoksa null)
+function gosterilenDeger(oyuncu, alan) {
+  if (gosterim === "macbasi" && macBasinaCevrilir(alan)) return macBasiDeger(oyuncu, alan);
+  return deger(oyuncu[alan]) ? Number(oyuncu[alan]) : null;
+}
+
+function gosterimSec(yeni) {
+  gosterim = yeni === "macbasi" ? "macbasi" : "toplam";
+  try {
+    localStorage.setItem("gosterim", gosterim);
+  } catch {
+    // Tarayıcı depolamaya izin vermiyorsa seçim sadece bu sayfada geçerli
+  }
+  gosterimDugmeleriniGuncelle();
+  listeyiGoster();
+}
+
+function gosterimDugmeleriniGuncelle() {
+  for (const tur of ["toplam", "macbasi"]) {
+    const btn = document.getElementById(`gosterim-${tur}`);
+    if (!btn) continue;
+    btn.classList.toggle("aktif", gosterim === tur);
+    btn.setAttribute("aria-pressed", String(gosterim === tur));
+  }
 }
 
 // ---------- Sayfa açılışı ----------
 
 window.onload = () => {
   onPositionChange();
+  gosterimDugmeleriniGuncelle();
   if (depoOku("token") && depoOku("role")) showDashboard();
   else showLogin();
 };
@@ -461,14 +505,15 @@ function listeyiGoster() {
       (p) => temizleMetin(p.name).includes(arama) || temizleMetin(p.team).includes(arama),
     );
     baslik.textContent = "Arama sonuçları";
-    alt.innerHTML = `${bulunanlar.length} oyuncu bulundu. ${geriLinki}`;
+    alt.innerHTML = `${bulunanlar.length} oyuncu bulundu${gosterim === "macbasi" ? " · Değerler maç başına" : ""}. ${geriLinki}`;
     return renderPlayerList(bulunanlar);
   }
 
   if (selectedTeam) {
     const kadro = allPlayers.filter((p) => temizleMetin(p.team) === temizleMetin(selectedTeam));
     baslik.textContent = selectedTeam;
-    alt.innerHTML = `${kadro.length} oyuncu · Sıralamak için sütun başlığına tıkla. ${geriLinki}`;
+    const birim = gosterim === "macbasi" ? " · Değerler maç başına" : "";
+    alt.innerHTML = `${kadro.length} oyuncu${birim} · Sıralamak için sütun başlığına tıkla. ${geriLinki}`;
     return renderPlayerList(kadro);
   }
 
@@ -514,9 +559,18 @@ function renderPlayerList(players) {
       (alan) => alan === "totalMatches" || grup.some((p) => deger(p[alan])),
     );
 
+    const macBasi = gosterim === "macbasi";
+    // Maç başı görünümde az maç oynayanın oranı şişebilir (1 maç 1 gol = 1.00):
+    // bu oyuncular sıralamada en sona alınır ve soluk gösterilir.
+    const azMac = (p) => macBasi && !(Number(p.totalMatches) >= KIYAS_MIN_MAC);
+
     if (currentSortKey && sutunlar.includes(currentSortKey)) {
-      const sayi = (p) => (deger(p[currentSortKey]) ? Number(p[currentSortKey]) : -Infinity);
-      grup.sort((a, b) => (currentSortOrder === "desc" ? sayi(b) - sayi(a) : sayi(a) - sayi(b)));
+      const sayi = (p) => gosterilenDeger(p, currentSortKey) ?? -Infinity;
+      grup.sort(
+        (a, b) =>
+          azMac(a) - azMac(b) ||
+          (currentSortOrder === "desc" ? sayi(b) - sayi(a) : sayi(a) - sayi(b)),
+      );
     } else {
       grup.sort((a, b) => (Number(b.totalMatches) || 0) - (Number(a.totalMatches) || 0));
     }
@@ -524,7 +578,8 @@ function renderPlayerList(players) {
     const basliklar = sutunlar
       .map((alan) => {
         const t = ALANLAR[alan];
-        return `<th class="sayi siralanabilir ${currentSortKey === alan ? "aktif" : ""}" title="${t.baslik || t.etiket}" onclick="toggleSort('${alan}')">${t.etiket}${okIsareti(alan)}</th>`;
+        const ek = macBasi && macBasinaCevrilir(alan) ? " (maç başı)" : "";
+        return `<th class="sayi siralanabilir ${currentSortKey === alan ? "aktif" : ""}" title="${t.baslik || t.etiket}${ek}" onclick="toggleSort('${alan}')">${t.etiket}${okIsareti(alan)}</th>`;
       })
       .join("");
 
@@ -542,10 +597,13 @@ function renderPlayerList(players) {
                </td>`
             : `<td class="text-end pe-3"><span class="yetki-yok" title="Sadece kendi takımının oyuncularını düzenleyebilirsin">Yetki yok</span></td>`;
         const hucreler = sutunlar
-          .map((alan) => `<td class="sayi ${ALANLAR[alan].vurgu ? "vurgu" : ""}">${hucre(alan, p[alan])}</td>`)
+          .map((alan) => {
+            const cevir = macBasi && macBasinaCevrilir(alan);
+            return `<td class="sayi ${ALANLAR[alan].vurgu ? "vurgu" : ""}">${hucre(alan, gosterilenDeger(p, alan), { macBasi: cevir })}</td>`;
+          })
           .join("");
         return `
-          <tr>
+          <tr class="${azMac(p) ? "az-mac" : ""}" ${azMac(p) ? `title="${KIYAS_MIN_MAC} maçtan az oynadı; maç başı değerler yanıltıcı olabilir"` : ""}>
             <td class="ps-3">
               <div class="oyuncu-adi">${escapeHtml(p.name)}<button class="kiyas-btn" title="Karşılaştırmaya ekle" onclick="karsilastirmayaEkle('${p._id}')">Kıyasla</button></div>
               ${tekTakim ? "" : `<div class="oyuncu-takim">${escapeHtml(p.team)}</div>`}

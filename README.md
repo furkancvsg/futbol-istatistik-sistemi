@@ -18,6 +18,7 @@ Süper Lig takımlarının puan durumunu ve oyuncuların mevkiye özel istatisti
 - **Yönetici yönetimi:** Kurucu Admin, adminlerin sorumlu olduğu takımı değiştirebilir veya yetkilerini kaldırabilir. Rol her istekte veritabanından okunduğu için değişiklik anında geçerli olur.
 - **Mevkiye özel istatistikler:** Kaleci (kurtarış, gol yememe), defans ve bek (top kapma, pas arası), orta saha ve kanat (kilit pas, pas isabeti, orta, çalım), forvet (gol, asist, xG).
 - **Oyuncu karşılaştırma:** İki oyuncu radar grafiğinde (Chart.js) yan yana görünür. Her eksen, oyuncunun mevkisinde en az 5 maç oynamış oyuncular arasındaki yüzdelik dilimidir; sayım istatistikleri maç başına çevrilerek kıyaslanır.
+- **Toplam / maç başı:** Oyuncu listesi tek tıkla maç başı değerlere geçer; sıralama da buna göre yapılır. 5 maçtan az oynayanlar bu görünümde soluk gösterilir ve sona alınır. Seçim tarayıcıda hatırlanır.
 - **Puan tablosu:** Takımlar puan ve averaja göre sıralanır; bir takıma tıklayınca oyuncuları listelenir, filtrelenir ve sıralanır.
 - **API dokümantasyonu:** Swagger UI (`/api-docs`); 18 endpoint, istek/cevap şemaları ve JWT ile denenebilir.
 - **Veri doğrulama:** Negatif istatistik, %100'ü aşan yüzde, toplam maçtan fazla 11 başlama ve ligde olmayan takım reddedilir.
