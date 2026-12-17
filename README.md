@@ -2,6 +2,9 @@
 
 Süper Lig takımlarının puan durumunu ve oyuncuların mevkiye özel istatistiklerini takip eden, rol bazlı yetkilendirmeye sahip bir web uygulaması. Backend Node.js/Express ile yazılmış bir REST API, veriler MongoDB'de tutuluyor.
 
+<!-- Yayına alındıktan sonra adresi yazıp satırı açın -->
+<!-- **Canlı demo:** https://super-lig-scout.onrender.com · İlk açılış yaklaşık 1 dakika sürebilir (ücretsiz sunucu uykudan uyanıyor). -->
+
 <!-- Ekran görüntüleri: docs/ klasörüne ekleyip aşağıdaki satırları açın -->
 <!-- ![Puan tablosu](docs/puan-tablosu.png) -->
 <!-- ![Oyuncu istatistikleri](docs/oyuncu-istatistikleri.png) -->
@@ -9,15 +12,15 @@ Süper Lig takımlarının puan durumunu ve oyuncuların mevkiye özel istatisti
 
 ## Özellikler
 
-- **Kayıt ve giriş:** Şifreler bcrypt ile hashlenir, oturum JWT ile yönetilir.
+- **Kayıt ve giriş:** Şifreler bcrypt ile hashlenir, oturum JWT ile yönetilir. Kaba kuvvet denemelerine karşı IP başına sınır vardır (15 dakikada 10 hatalı giriş, saatte 5 kayıt).
 - **4 rollü yetkilendirme:** Tüm kontroller sunucu tarafında, middleware ve controller katmanında yapılır.
 - **Admin başvuru akışı:** Kullanıcı giriş yaptıktan sonra panelden takım ve gerekçe belirterek adminlik ister; Kurucu Admin başvuruyu Takım Admini ya da Süper Admin olarak onaylar veya reddeder.
 - **Yönetici yönetimi:** Kurucu Admin, adminlerin sorumlu olduğu takımı değiştirebilir veya yetkilerini kaldırabilir. Rol her istekte veritabanından okunduğu için değişiklik anında geçerli olur.
 - **Mevkiye özel istatistikler:** Kaleci (kurtarış, gol yememe), defans ve bek (top kapma, pas arası), orta saha ve kanat (kilit pas, pas isabeti, orta, çalım), forvet (gol, asist, xG).
 - **Puan tablosu:** Takımlar puan ve averaja göre sıralanır; bir takıma tıklayınca oyuncuları listelenir, filtrelenir ve sıralanır.
-- **API dokümantasyonu:** Swagger UI (`/api-docs`); 17 endpoint, istek/cevap şemaları ve JWT ile denenebilir.
+- **API dokümantasyonu:** Swagger UI (`/api-docs`); 18 endpoint, istek/cevap şemaları ve JWT ile denenebilir.
 - **Veri doğrulama:** Negatif istatistik, %100'ü aşan yüzde, toplam maçtan fazla 11 başlama ve ligde olmayan takım reddedilir.
-- **Testler:** Jest ve mock nesnelerle controller ve middleware testleri.
+- **Testler:** Jest ve mock nesnelerle controller ve middleware testleri, Supertest ile uçtan uca sunucu testleri.
 
 ## Roller
 
@@ -32,7 +35,8 @@ Süper Lig takımlarının puan durumunu ve oyuncuların mevkiye özel istatisti
 
 **Backend:** Node.js, Express, MongoDB, Mongoose, JWT, bcrypt, Swagger
 **Frontend:** JavaScript, HTML5, CSS3, Bootstrap
-**Test:** Jest, node-mocks-http
+**Test:** Jest, node-mocks-http, Supertest
+**Yayın:** Render, MongoDB Atlas
 
 ## Kurulum
 
@@ -53,6 +57,7 @@ Uygulama `http://localhost:3000`, API dokümantasyonu `http://localhost:3000/api
 | `MONGO_URI` | MongoDB bağlantı adresi (ör. MongoDB Atlas). Boş bırakılırsa yerel MongoDB kullanılır |
 | `JWT_SECRET` | Token imzalamak için uzun, rastgele bir anahtar |
 | `PORT` | Sunucu portu (varsayılan 3000) |
+| `NODE_ENV` | Yayında `production`; bu durumda `MONGO_URI` zorunludur |
 
 **İlk Kurucu Admin:** Güvenlik nedeniyle kayıt formundan Kurucu Admin olunamaz. Sitede normal bir hesapla kayıt olun, sonra:
 
@@ -78,6 +83,45 @@ npm run veri-cek -- --sezon 2024 --ara icardi   # tek oyuncuyu isimle çek (1-2 
 - API'de olmayan alanlar (xG, kafa vuruşu, orta, uzun pas, top kazanma, gol yemeden biten maç) boş kalır; listede kimsede verisi olmayan sütun gizlenir. API bek/kanat ayrımı yapmadığı için mevkiler Kaleci, Defans, Orta Saha ve Forvet olarak gelir.
 - Bir admin oyuncuyu elle ekler ya da düzenlerse oyuncu işaretlenir; komut tekrar çalıştırıldığında bu oyuncunun üzerine yazmaz.
 - Takım adları Türkçe yazımla kaydedilir ("Besiktas" yerine "Beşiktaş"). Daha önce İngilizce yazımla kaydedilmiş takımlar, komut bir kez daha çalıştırılınca oyuncuları ve adminleriyle birlikte yeniden adlandırılır.
+
+## Yayına alma (Render + MongoDB Atlas)
+
+Site Render'ın ücretsiz planında, veritabanı MongoDB Atlas'ın ücretsiz kümesinde çalışır. Depodaki `render.yaml` Render ayarlarını hazır tutar.
+
+**1. MongoDB Atlas**
+
+1. [cloud.mongodb.com](https://cloud.mongodb.com) üzerinde ücretsiz bir küme (Free / M0) oluşturun, bölge olarak Frankfurt seçin.
+2. *Database Access* bölümünde bir veritabanı kullanıcısı ekleyin.
+3. *Network Access* bölümüne `0.0.0.0/0` ekleyin (Render'ın ücretsiz planında sabit IP yok).
+4. *Connect > Drivers* ekranındaki bağlantı adresini kopyalayın ve `?` işaretinden önce veritabanı adını ekleyin:
+   `mongodb+srv://KULLANICI:SIFRE@kume.xxxxx.mongodb.net/super-lig-scout?retryWrites=true&w=majority`
+   Şifrede `@`, `:` ya da `/` varsa adreste sorun çıkar; sadece harf ve rakam kullanmak en kolayı.
+
+**2. Atlas'a veri yükleme (kendi bilgisayarınızdan)**
+
+`.env` içindeki `MONGO_URI` satırına geçici olarak Atlas adresini yazın, sonra:
+
+```bash
+npm run veri-cek -- --sezon 2024
+```
+
+**3. Render**
+
+1. [render.com](https://render.com)'da GitHub ile giriş yapın, *New > Blueprint* ile bu depoyu seçin.
+2. Sorulan `MONGO_URI` değerine Atlas adresini girin. `JWT_SECRET` otomatik üretilir.
+3. Kurulum bitince site `https://super-lig-scout.onrender.com` benzeri bir adreste açılır. `/api/saglik` adresi `{"durum":"ok"}` dönmelidir.
+
+**4. Kurucu Admin**
+
+Yayındaki sitede kayıt olun, sonra `.env` hâlâ Atlas'ı gösterirken:
+
+```bash
+npm run kurucu -- ornek@mail.com
+```
+
+İş bitince yerel geliştirmeye dönmek için `.env` içindeki `MONGO_URI` satırını tekrar boşaltın.
+
+> Ücretsiz Render servisi 15 dakika istek almazsa uykuya geçer; sonraki ilk açılış yaklaşık bir dakika sürer. `main` dalına her push'ta site otomatik yeniden yayınlanır.
 
 ## Testler
 
@@ -106,16 +150,18 @@ npm test
 | GET | `/api/players/teams` | Herkes |
 | POST | `/api/players/teams` | Süper Admin, Kurucu Admin |
 | DELETE | `/api/players/teams/:teamId` | Süper Admin, Kurucu Admin |
+| GET | `/api/saglik` | Herkes (sunucu ve veritabanı durumu) |
 
 ## Proje yapısı
 
 ```
 app.js              Sunucu, Swagger ve MongoDB bağlantısı
+render.yaml         Render yayın ayarları
 config/             JWT ayarları
 utils/              Ortak yardımcılar (takım adı karşılaştırma, oyuncu verisi doğrulama)
 scripts/            Geliştirme komutları (veritabanı sıfırlama, Kurucu Admin atama)
 controllers/        İş mantığı (auth, oyuncu, takım)
-middlewares/        authMiddleware (JWT doğrulama), requireRole (rol kontrolü)
+middlewares/        authMiddleware (JWT doğrulama), requireRole (rol kontrolü), denemeSiniri (istek sınırı)
 models/             Mongoose şemaları (User, Player, Team)
 routes/             API rotaları
 public/             Frontend (HTML, CSS, JavaScript)
