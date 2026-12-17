@@ -128,6 +128,28 @@ describe("oyuncuyuCevir", () => {
     expect(sonuc.goals).toBeNull();
   });
 
+  it("maça çıkmış oyuncuda API'nin null gönderdiği sayımları 0 yapmalı, yüzdeleri boş bırakmalı", () => {
+    // Golsüz, asistsiz bir stoper: API bu alanları 0 yerine null gönderir
+    const sonuc = oyuncuyuCevir(
+      oyuncuKaydi({
+        stats: [
+          istatistik({
+            games: { appearences: 25, lineups: 14, position: "Defender" },
+            goals: { total: null, assists: null, conceded: null, saves: null },
+            shots: { total: null, on: null },
+            passes: { total: 900, key: null, accuracy: null },
+            dribbles: { attempts: null, success: null },
+            duels: { total: null, won: null },
+          }),
+        ],
+      }),
+      SUPER_LIG,
+    );
+    expect(sonuc).toMatchObject({ goals: 0, assists: 0, shotsOnTarget: 0, keyPasses: 0, dribbles: 0 });
+    expect(sonuc.passAccuracy).toBeNull();
+    expect(sonuc.duelsWon).toBeNull();
+  });
+
   it("hiç maça çıkmamış ya da başka ligdeki istatistiği almamalı", () => {
     const yedek = istatistik({ games: { appearences: 0, lineups: 0, position: "Defender" } });
     expect(oyuncuyuCevir(oyuncuKaydi({ stats: [yedek] }), SUPER_LIG)).toBeNull();

@@ -135,6 +135,10 @@ function oyuncuyuCevir(kayit, ligId) {
   const dribbles = s.dribbles || {};
   const fouls = s.fouls || {};
   const kaleci = position === "Kaleci";
+  // API, oyuncunun hiç yapmadığı sayımlarda 0 yerine null gönderiyor (golsüz bir
+  // stoperin gol alanı null gelir). Oyuncu maça çıktığı için bunlar 0'dır.
+  // Yüzdeler (pas isabeti, ikili mücadele) null kalır: hiç pas atmayanın isabeti yoktur.
+  const adet = (x) => sayi(x) ?? 0;
 
   return {
     apiId: kayit.player.id,
@@ -143,18 +147,18 @@ function oyuncuyuCevir(kayit, ligId) {
     position,
     totalMatches: mac,
     starts11: sayi(games.lineups),
-    goals: kaleci ? null : sayi(goals.total),
-    assists: kaleci ? null : sayi(goals.assists),
-    shotsOnTarget: kaleci ? null : sayi(shots.on),
-    keyPasses: kaleci ? null : sayi(passes.key),
+    goals: kaleci ? null : adet(goals.total),
+    assists: kaleci ? null : adet(goals.assists),
+    shotsOnTarget: kaleci ? null : adet(shots.on),
+    keyPasses: kaleci ? null : adet(passes.key),
     passAccuracy: kaleci ? null : pasIsabeti(passes),
-    tackles: kaleci ? null : sayi(tackles.total),
-    interceptions: kaleci ? null : sayi(tackles.interceptions),
+    tackles: kaleci ? null : adet(tackles.total),
+    interceptions: kaleci ? null : adet(tackles.interceptions),
     duelsWon: kaleci ? null : yuzde(duels.won, duels.total),
-    dribbles: kaleci ? null : sayi(dribbles.success),
-    foulsCommitted: kaleci ? null : sayi(fouls.committed),
-    saves: kaleci ? sayi(goals.saves) : null,
-    goalsConceded: kaleci ? sayi(goals.conceded) : null,
+    dribbles: kaleci ? null : adet(dribbles.success),
+    foulsCommitted: kaleci ? null : adet(fouls.committed),
+    saves: kaleci ? adet(goals.saves) : null,
+    goalsConceded: kaleci ? adet(goals.conceded) : null,
   };
 }
 
