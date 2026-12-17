@@ -16,9 +16,9 @@ Süper Lig takımlarının puan durumunu ve oyuncuların mevkiye özel istatisti
 - **4 rollü yetkilendirme:** Tüm kontroller sunucu tarafında, middleware ve controller katmanında yapılır.
 - **Admin başvuru akışı:** Kullanıcı giriş yaptıktan sonra panelden takım ve gerekçe belirterek adminlik ister; Kurucu Admin başvuruyu Takım Admini ya da Süper Admin olarak onaylar veya reddeder.
 - **Yönetici yönetimi:** Kurucu Admin, adminlerin sorumlu olduğu takımı değiştirebilir veya yetkilerini kaldırabilir. Rol her istekte veritabanından okunduğu için değişiklik anında geçerli olur.
-- **Mevkiye özel istatistikler:** Kaleci (kurtarış, gol yememe), defans ve bek (top kapma, pas arası), orta saha ve kanat (kilit pas, pas isabeti, orta, çalım), forvet (gol, asist, xG).
-- **Oyuncu karşılaştırma:** İki oyuncu radar grafiğinde (Chart.js) yan yana görünür. Her eksen, oyuncunun mevkisinde en az 5 maç oynamış oyuncular arasındaki yüzdelik dilimidir; sayım istatistikleri maç başına çevrilerek kıyaslanır.
-- **Toplam / maç başı:** Oyuncu listesi tek tıkla maç başı değerlere geçer; sıralama da buna göre yapılır. 5 maçtan az oynayanlar bu görünümde soluk gösterilir ve sona alınır. Seçim tarayıcıda hatırlanır.
+- **Mevkiye özel istatistikler:** Her oyuncuda maç, ilk 11, dakika ve reyting; kalecide kurtarış ve yenilen gol, defansta top çalma ve pas arası, orta sahada kilit pas ve pas isabeti, forvet ve kanatta isabetli şut ve şut isabeti %. Tüm mevkilerde sarı/kırmızı kart.
+- **Oyuncu karşılaştırma:** İki oyuncu radar grafiğinde (Chart.js) yan yana görünür. Her eksen, oyuncunun mevkisinde en az 450 dakika oynamış oyuncular arasındaki yüzdelik dilimidir; sayım istatistikleri 90 dakika başına çevrilerek kıyaslanır.
+- **Toplam / 90 dakika başı:** Oyuncu listesi tek tıkla 90 dakika başı değerlere geçer; sıralama da buna göre yapılır. 450 dakikadan az oynayanlar bu görünümde soluk gösterilir ve sona alınır. Seçim tarayıcıda hatırlanır.
 - **Puan tablosu:** Takımlar puan ve averaja göre sıralanır; bir takıma tıklayınca oyuncuları listelenir, filtrelenir ve sıralanır.
 - **API dokümantasyonu:** Swagger UI (`/api-docs`); 18 endpoint, istek/cevap şemaları ve JWT ile denenebilir.
 - **İlişkisel bağ:** Oyuncu takımına `teamId` (ObjectId) ile bağlıdır; takım adı API cevabına Mongoose `populate` ile eklenir. Takım yeniden adlandırılınca oyuncular etkilenmez.
@@ -89,7 +89,7 @@ npm run veri-cek -- --sezon 2024 --ara icardi   # tek oyuncuyu isimle çek (1-2 
 
 - Komut tekrar çalıştırılınca kayıtları günceller, çoğaltmaz. Elle eklenen oyuncular silinmez; aynı takımda aynı isimde bir oyuncu varsa API verisiyle güncellenir.
 - Ücretsiz plan yalnızca 2022-2024 sezonlarını açar (`--sezon 2024` = 2024-25), günde 100 istek ve en fazla 3 sayfa verir. Bu yüzden oyuncular takım takım çekilir; tüm lig yaklaşık 40 istek tutar. Hak biterse komut kaldığı takımı yazar, ertesi gün `--takimdan` ile devam edilir. Kadrosu 3 sayfadan uzun takımlarda eksik kalan oyuncu `--ara` ile tek tek çekilebilir.
-- API'de olmayan alanlar (xG, kafa vuruşu, orta, uzun pas, top kazanma, gol yemeden biten maç) boş kalır; listede kimsede verisi olmayan sütun gizlenir. API bek/kanat ayrımı yapmadığı için mevkiler Kaleci, Defans, Orta Saha ve Forvet olarak gelir.
+- Sadece API'nin verdiği istatistikler kullanılır. Oyuncunun hiç yapmadığı sayımlar (golsüz oyuncunun golü) API'den boş gelir ve 0 kaydedilir; yüzdeler (pas isabeti gibi) API vermediyse boş kalır. Hangi alanda kaç oyuncunun verisi olduğunu `npm run veri-durumu` gösterir. API bek/kanat ayrımı yapmadığı için mevkiler Kaleci, Defans, Orta Saha ve Forvet olarak gelir.
 - Bir admin oyuncuyu elle ekler ya da düzenlerse oyuncu işaretlenir; komut tekrar çalıştırıldığında bu oyuncunun üzerine yazmaz.
 - Takım adları Türkçe yazımla kaydedilir ("Besiktas" yerine "Beşiktaş"). Daha önce İngilizce yazımla kaydedilmiş takımlar, komut bir kez daha çalıştırılınca yeniden adlandırılır; oyuncular takıma kimlikle bağlı olduğu için etkilenmez, takım adminlerinin kulüp adı birlikte güncellenir.
 

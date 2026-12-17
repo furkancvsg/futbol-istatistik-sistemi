@@ -58,6 +58,12 @@ function yuzde(pay, payda) {
   return Math.round((p / t) * 1000) / 10; // 1 ondalık
 }
 
+// games.rating metin olarak gelir ("7.033333"): 2 ondalığa yuvarlanır
+function reyting(deger) {
+  const r = sayi(deger);
+  return r === null ? null : Math.round(r * 100) / 100;
+}
+
 // passes.accuracy belgede net tanımlı değil: bazı uçlarda yüzde ("68%"),
 // bazılarında isabetli pas sayısı. 100'den büyükse sayı kabul edip yüzdeye çeviririz.
 function pasIsabeti(passes = {}) {
@@ -134,6 +140,7 @@ function oyuncuyuCevir(kayit, ligId) {
   const duels = s.duels || {};
   const dribbles = s.dribbles || {};
   const fouls = s.fouls || {};
+  const cards = s.cards || {};
   const kaleci = position === "Kaleci";
   // API, oyuncunun hiç yapmadığı sayımlarda 0 yerine null gönderiyor (golsüz bir
   // stoperin gol alanı null gelir). Oyuncu maça çıktığı için bunlar 0'dır.
@@ -147,9 +154,12 @@ function oyuncuyuCevir(kayit, ligId) {
     position,
     totalMatches: mac,
     starts11: sayi(games.lineups),
+    minutes: sayi(games.minutes),
+    rating: reyting(games.rating),
     goals: kaleci ? null : adet(goals.total),
     assists: kaleci ? null : adet(goals.assists),
     shotsOnTarget: kaleci ? null : adet(shots.on),
+    shotAccuracy: kaleci ? null : yuzde(shots.on, shots.total),
     keyPasses: kaleci ? null : adet(passes.key),
     passAccuracy: kaleci ? null : pasIsabeti(passes),
     tackles: kaleci ? null : adet(tackles.total),
@@ -159,6 +169,9 @@ function oyuncuyuCevir(kayit, ligId) {
     foulsCommitted: kaleci ? null : adet(fouls.committed),
     saves: kaleci ? adet(goals.saves) : null,
     goalsConceded: kaleci ? adet(goals.conceded) : null,
+    yellowCards: adet(cards.yellow),
+    // İkinci sarıdan gelen kırmızı da kırmızı sayılır
+    redCards: adet(cards.red) + adet(cards.yellowred),
   };
 }
 

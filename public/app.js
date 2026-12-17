@@ -93,35 +93,38 @@ let currentSortOrder = "desc";
 const ALANLAR = {
   totalMatches: { etiket: "Maç", baslik: "Oynadığı maç" },
   starts11: { etiket: "İlk 11", baslik: "İlk 11'de başladığı maç" },
+  minutes: { etiket: "Dakika", baslik: "Oynadığı dakika" },
+  rating: { etiket: "Reyting", baslik: "Ortalama maç reytingi (0-10)", basamak: 2 },
   goals: { etiket: "Gol", vurgu: true },
   assists: { etiket: "Asist" },
-  xG: { etiket: "xG", baslik: "Beklenen gol", ondalik: true },
   shotsOnTarget: { etiket: "İsabetli şut" },
-  headerShots: { etiket: "Kafa şutu" },
+  shotAccuracy: { etiket: "Şut isab. %", baslik: "İsabetli şutların toplam şuta oranı", yuzde: true },
   keyPasses: { etiket: "Kilit pas" },
   passAccuracy: { etiket: "Pas %", yuzde: true },
-  longPassAccuracy: { etiket: "Uzun pas %", yuzde: true },
-  ballRecoveries: { etiket: "Top kazanma" },
   dribbles: { etiket: "Çalım", baslik: "Başarılı çalım" },
-  crosses: { etiket: "Orta", baslik: "İsabetli orta" },
   tackles: { etiket: "Top çalma" },
   interceptions: { etiket: "Pas arası" },
   foulsCommitted: { etiket: "Faul", baslik: "Yaptığı faul" },
   duelsWon: { etiket: "İkili müc. %", baslik: "Kazandığı ikili mücadele yüzdesi", yuzde: true },
   saves: { etiket: "Kurtarış", vurgu: true },
   goalsConceded: { etiket: "Yenilen gol" },
-  cleanSheets: { etiket: "Gol yemeden", baslik: "Gol yemeden tamamladığı maç" },
+  yellowCards: { etiket: "Sarı", baslik: "Sarı kart" },
+  redCards: { etiket: "Kırmızı", baslik: "Kırmızı kart (ikinci sarıdan gelen dahil)" },
 };
+
+// Her mevkide olan genel alanlar (listede ilk sütunlar)
+const GENEL_ALANLAR = ["totalMatches", "starts11", "minutes", "rating"];
 
 // Her mevkide gösterilen istatistikler. Sunucudaki utils/oyuncuVerisi.js
 // içindeki MEVKI_ALANLARI ile aynı tutulmalı.
+const KARTLAR = ["yellowCards", "redCards"];
 const MEVKI_ALANLARI = {
-  Kaleci: ["saves", "goalsConceded", "cleanSheets"],
-  Defans: ["goals", "assists", "tackles", "interceptions", "passAccuracy", "crosses", "foulsCommitted", "duelsWon"],
-  Bek: ["goals", "assists", "tackles", "interceptions", "crosses", "dribbles", "foulsCommitted", "duelsWon"],
-  "Orta Saha": ["goals", "assists", "keyPasses", "passAccuracy", "longPassAccuracy", "ballRecoveries", "dribbles", "tackles", "foulsCommitted", "duelsWon"],
-  Kanat: ["goals", "assists", "keyPasses", "dribbles", "crosses", "shotsOnTarget", "foulsCommitted", "duelsWon"],
-  Forvet: ["goals", "assists", "xG", "shotsOnTarget", "headerShots", "keyPasses", "dribbles", "foulsCommitted", "duelsWon"],
+  Kaleci: ["saves", "goalsConceded", ...KARTLAR],
+  Defans: ["goals", "assists", "tackles", "interceptions", "passAccuracy", "foulsCommitted", "duelsWon", ...KARTLAR],
+  Bek: ["goals", "assists", "keyPasses", "tackles", "interceptions", "dribbles", "foulsCommitted", "duelsWon", ...KARTLAR],
+  "Orta Saha": ["goals", "assists", "keyPasses", "passAccuracy", "dribbles", "tackles", "foulsCommitted", "duelsWon", ...KARTLAR],
+  Kanat: ["goals", "assists", "keyPasses", "dribbles", "shotsOnTarget", "shotAccuracy", "foulsCommitted", "duelsWon", ...KARTLAR],
+  Forvet: ["goals", "assists", "shotsOnTarget", "shotAccuracy", "keyPasses", "dribbles", "foulsCommitted", "duelsWon", ...KARTLAR],
 };
 
 const MEVKI_RENKLERI = {
@@ -136,39 +139,38 @@ const MEVKI_RENKLERI = {
 const MEVKILER = Object.keys(MEVKI_ALANLARI);
 const deger = (x) => x !== undefined && x !== null && x !== "";
 
-function hucre(alan, x, { macBasi = false } = {}) {
+function hucre(alan, x, { oran = false } = {}) {
   if (!deger(x)) return `<span class="veri-yok" title="Veri yok">–</span>`;
   const tanim = ALANLAR[alan] || {};
   if (tanim.yuzde) return `%${x}`;
-  if (macBasi) return Number(x).toFixed(2);
-  if (tanim.ondalik) return Number(x).toFixed(1);
+  if (oran) return Number(x).toFixed(2);
+  if (tanim.basamak) return Number(x).toFixed(tanim.basamak);
   return x;
 }
 
-// ---------- Toplam / maç başı gösterimi ----------
+// ---------- Toplam / 90 dakika başı gösterimi ----------
 
-// Oyuncu listesi toplam değerleri mi yoksa maç başı değerleri mi gösteriyor
+// Oyuncu listesi toplam değerleri mi yoksa 90 dakika başı değerleri mi gösteriyor
 let gosterim = (() => {
   try {
-    return localStorage.getItem("gosterim") === "macbasi" ? "macbasi" : "toplam";
+    return localStorage.getItem("gosterim") === "doksan" ? "doksan" : "toplam";
   } catch {
     return "toplam";
   }
 })();
 
-// Maç ve ilk 11 sayısı ile yüzdeler maç başına çevrilmez
-const MAC_BASINA_CEVRILMEZ = ["totalMatches", "starts11"];
-const macBasinaCevrilir = (alan) =>
-  !MAC_BASINA_CEVRILMEZ.includes(alan) && !(ALANLAR[alan] && ALANLAR[alan].yuzde);
+// Genel alanlar (maç, ilk 11, dakika, reyting) ve yüzdeler 90 dakikaya çevrilmez
+const oranlanir = (alan) =>
+  !GENEL_ALANLAR.includes(alan) && !(ALANLAR[alan] && ALANLAR[alan].yuzde);
 
 // Listede gösterilen ve sıralamada kullanılan değer (veri yoksa null)
 function gosterilenDeger(oyuncu, alan) {
-  if (gosterim === "macbasi" && macBasinaCevrilir(alan)) return macBasiDeger(oyuncu, alan);
+  if (gosterim === "doksan" && oranlanir(alan)) return doksanDakikaBasi(oyuncu, alan);
   return deger(oyuncu[alan]) ? Number(oyuncu[alan]) : null;
 }
 
 function gosterimSec(yeni) {
-  gosterim = yeni === "macbasi" ? "macbasi" : "toplam";
+  gosterim = yeni === "doksan" ? "doksan" : "toplam";
   try {
     localStorage.setItem("gosterim", gosterim);
   } catch {
@@ -179,7 +181,7 @@ function gosterimSec(yeni) {
 }
 
 function gosterimDugmeleriniGuncelle() {
-  for (const tur of ["toplam", "macbasi"]) {
+  for (const tur of ["toplam", "doksan"]) {
     const btn = document.getElementById(`gosterim-${tur}`);
     if (!btn) continue;
     btn.classList.toggle("aktif", gosterim === tur);
@@ -505,7 +507,7 @@ function listeyiGoster() {
       (p) => temizleMetin(p.name).includes(arama) || temizleMetin(p.team).includes(arama),
     );
     baslik.textContent = "Arama sonuçları";
-    alt.innerHTML = `${bulunanlar.length} oyuncu bulundu${gosterim === "macbasi" ? " · Değerler maç başına" : ""}. ${geriLinki}`;
+    alt.innerHTML = `${bulunanlar.length} oyuncu bulundu${gosterim === "doksan" ? " · Değerler 90 dakika başına" : ""}. ${geriLinki}`;
     return renderPlayerList(bulunanlar);
   }
 
@@ -514,7 +516,7 @@ function listeyiGoster() {
     const takim = takimlar.find((t) => temizleMetin(t.name) === temizleMetin(selectedTeam));
     const kadro = takim ? allPlayers.filter((p) => String(p.teamId) === String(takim._id)) : [];
     baslik.textContent = selectedTeam;
-    const birim = gosterim === "macbasi" ? " · Değerler maç başına" : "";
+    const birim = gosterim === "doksan" ? " · Değerler 90 dakika başına" : "";
     alt.innerHTML = `${kadro.length} oyuncu${birim} · Sıralamak için sütun başlığına tıkla. ${geriLinki}`;
     return renderPlayerList(kadro);
   }
@@ -557,14 +559,14 @@ function renderPlayerList(players) {
     if (grup.length === 0) continue;
 
     // Kimsede verisi olmayan sütunlar gizlenir (ör. API'de olmayan xG)
-    const sutunlar = ["totalMatches", "starts11", ...MEVKI_ALANLARI[mevki]].filter(
+    const sutunlar = [...GENEL_ALANLAR, ...MEVKI_ALANLARI[mevki]].filter(
       (alan) => alan === "totalMatches" || grup.some((p) => deger(p[alan])),
     );
 
-    const macBasi = gosterim === "macbasi";
-    // Maç başı görünümde az maç oynayanın oranı şişebilir (1 maç 1 gol = 1.00):
+    const doksan = gosterim === "doksan";
+    // 90 dakika başı görünümde az oynayanın oranı şişebilir (20 dakikada 1 gol = 4.50):
     // bu oyuncular sıralamada en sona alınır ve soluk gösterilir.
-    const azMac = (p) => macBasi && !(Number(p.totalMatches) >= KIYAS_MIN_MAC);
+    const azMac = (p) => doksan && !azOynamadi(p);
 
     if (currentSortKey && sutunlar.includes(currentSortKey)) {
       const sayi = (p) => gosterilenDeger(p, currentSortKey) ?? -Infinity;
@@ -580,7 +582,7 @@ function renderPlayerList(players) {
     const basliklar = sutunlar
       .map((alan) => {
         const t = ALANLAR[alan];
-        const ek = macBasi && macBasinaCevrilir(alan) ? " (maç başı)" : "";
+        const ek = doksan && oranlanir(alan) ? " (90 dakika başı)" : "";
         return `<th class="sayi siralanabilir ${currentSortKey === alan ? "aktif" : ""}" title="${t.baslik || t.etiket}${ek}" onclick="toggleSort('${alan}')">${t.etiket}${okIsareti(alan)}</th>`;
       })
       .join("");
@@ -600,12 +602,12 @@ function renderPlayerList(players) {
             : `<td class="text-end pe-3"><span class="yetki-yok" title="Sadece kendi takımının oyuncularını düzenleyebilirsin">Yetki yok</span></td>`;
         const hucreler = sutunlar
           .map((alan) => {
-            const cevir = macBasi && macBasinaCevrilir(alan);
-            return `<td class="sayi ${ALANLAR[alan].vurgu ? "vurgu" : ""}">${hucre(alan, gosterilenDeger(p, alan), { macBasi: cevir })}</td>`;
+            const cevir = doksan && oranlanir(alan);
+            return `<td class="sayi ${ALANLAR[alan].vurgu ? "vurgu" : ""}">${hucre(alan, gosterilenDeger(p, alan), { oran: cevir })}</td>`;
           })
           .join("");
         return `
-          <tr class="${azMac(p) ? "az-mac" : ""}" ${azMac(p) ? `title="${KIYAS_MIN_MAC} maçtan az oynadı; maç başı değerler yanıltıcı olabilir"` : ""}>
+          <tr class="${azMac(p) ? "az-mac" : ""}" ${azMac(p) ? `title="${MIN_DAKIKA} dakikadan az oynadı; 90 dakika başı değerler yanıltıcı olabilir"` : ""}>
             <td class="ps-3">
               <div class="oyuncu-adi">${escapeHtml(p.name)}<button class="kiyas-btn" title="Karşılaştırmaya ekle" onclick="karsilastirmayaEkle('${p._id}')">Kıyasla</button></div>
               ${tekTakim ? "" : `<div class="oyuncu-takim">${escapeHtml(p.team)}</div>`}
@@ -650,14 +652,18 @@ function toggleSort(alan) {
 
 // ---------- Oyuncu formu ----------
 
+// Formdaki istatistik kutuları: dakika ve reyting her mevkide, sonra mevkinin alanları
+// (maç ve ilk 11 formun üst satırında ayrıca var)
+const formAlanlari = (mevki) => ["minutes", "rating", ...MEVKI_ALANLARI[mevki]];
+
 // Seçilen mevkinin istatistik kutularını çizer
 function onPositionChange(selectedPos = null) {
   const mevki = selectedPos || document.getElementById("p-position").value;
-  document.getElementById("stats-inputs-container").innerHTML = MEVKI_ALANLARI[mevki]
+  document.getElementById("stats-inputs-container").innerHTML = formAlanlari(mevki)
     .map((alan) => {
       const t = ALANLAR[alan];
-      const adim = t.yuzde || t.ondalik ? ' step="0.1"' : "";
-      const ust = t.yuzde ? ' max="100"' : "";
+      const adim = t.yuzde ? ' step="0.1"' : t.basamak ? ' step="0.01"' : "";
+      const ust = t.yuzde ? ' max="100"' : alan === "rating" ? ' max="10"' : "";
       return `
         <div class="col-6 col-md-3 col-lg-2">
           <label class="form-label" for="p-${alan.toLowerCase()}" title="${t.baslik || t.etiket}">${t.etiket}</label>
@@ -678,7 +684,7 @@ function editPlayer(id) {
   document.getElementById("p-starts11").value = oyuncu.starts11 ?? "";
 
   onPositionChange(oyuncu.position);
-  for (const alan of MEVKI_ALANLARI[oyuncu.position]) {
+  for (const alan of formAlanlari(oyuncu.position)) {
     document.getElementById(`p-${alan.toLowerCase()}`).value = oyuncu[alan] ?? "";
   }
 
@@ -711,7 +717,7 @@ async function addPlayer() {
   for (const alan of Object.keys(ALANLAR)) veri[alan] = null;
   veri.totalMatches = bos(document.getElementById("p-totalmatches").value);
   veri.starts11 = bos(document.getElementById("p-starts11").value);
-  for (const alan of MEVKI_ALANLARI[position]) {
+  for (const alan of formAlanlari(position)) {
     veri[alan] = bos(document.getElementById(`p-${alan.toLowerCase()}`).value);
   }
 
@@ -750,34 +756,37 @@ async function deletePlayer(id) {
 
 // ---------- Oyuncu karşılaştırma (radar grafiği) ----------
 
-// Grafikteki değer, oyuncunun kendi mevkisinde en az bu kadar maç oynamış
-// oyuncular arasındaki yüzdelik dilimidir. Az maçlı oyuncular kıyas havuzunu bozmasın.
-const KIYAS_MIN_MAC = 5;
+// Grafikteki değer, oyuncunun kendi mevkisinde en az bu kadar dakika (5 tam maç)
+// oynamış oyuncular arasındaki yüzdelik dilimidir. Az oynayanlar kıyas havuzunu bozmasın.
+const MIN_DAKIKA = 450;
+const azOynamadi = (p) => Number(p.minutes) >= MIN_DAKIKA;
 // Düşük olmasının iyi olduğu istatistikler: yüzdelikleri ters çevrilir
-const AZI_IYI = ["foulsCommitted", "goalsConceded"];
+const AZI_IYI = ["foulsCommitted", "goalsConceded", "yellowCards"];
+// Neredeyse herkesin 0 olduğu kırmızı kart grafikte anlam taşımaz
+const RADAR_DISI = ["redCards"];
 const KIYAS_RENKLERI = ["#2563eb", "#ea580c"];
 
 let kiyasIdleri = [null, null];
 let kiyasGrafigi = null;
 
-// Sayım istatistiklerini maç başına çevirir; yüzde alanları olduğu gibi kalır.
-// Maç sayısı yoksa ya da 0 ise null döner.
-function macBasiDeger(oyuncu, alan) {
+// Sayım istatistiklerini 90 dakika başına çevirir; yüzde ve genel alanlar
+// (reyting gibi) olduğu gibi kalır. Dakika yoksa ya da 0 ise null döner.
+function doksanDakikaBasi(oyuncu, alan) {
   const x = oyuncu[alan];
   if (!deger(x)) return null;
-  if (ALANLAR[alan] && ALANLAR[alan].yuzde) return Number(x);
-  const mac = Number(oyuncu.totalMatches);
-  if (!mac) return null;
-  return Number(x) / mac;
+  if (!oranlanir(alan)) return Number(x);
+  const dakika = Number(oyuncu.minutes);
+  if (!dakika) return null;
+  return (Number(x) / dakika) * 90;
 }
 
 // Oyuncunun bir istatistikte mevkisindeki oyunculara göre yüzdelik dilimi (0-100)
 function yuzdelikDilim(oyuncu, alan) {
-  const kendi = macBasiDeger(oyuncu, alan);
+  const kendi = doksanDakikaBasi(oyuncu, alan);
   if (kendi === null) return null;
   const havuz = allPlayers
-    .filter((p) => p.position === oyuncu.position && Number(p.totalMatches) >= KIYAS_MIN_MAC)
-    .map((p) => macBasiDeger(p, alan))
+    .filter((p) => p.position === oyuncu.position && azOynamadi(p))
+    .map((p) => doksanDakikaBasi(p, alan))
     .filter((x) => x !== null);
   if (havuz.length === 0) return null;
   const altinda = havuz.filter((x) => x < kendi).length;
@@ -825,9 +834,10 @@ function karsilastirmayiTemizle() {
 // İki oyuncunun ortak gösterilebilir istatistikleri: iki mevkide de olan ve
 // iki oyuncuda da verisi bulunan alanlar
 function ortakAlanlar(a, b) {
-  return MEVKI_ALANLARI[a.position].filter(
+  return ["rating", ...MEVKI_ALANLARI[a.position]].filter(
     (alan) =>
-      MEVKI_ALANLARI[b.position].includes(alan) &&
+      !RADAR_DISI.includes(alan) &&
+      (alan === "rating" || MEVKI_ALANLARI[b.position].includes(alan)) &&
       yuzdelikDilim(a, alan) !== null &&
       yuzdelikDilim(b, alan) !== null,
   );
@@ -835,11 +845,12 @@ function ortakAlanlar(a, b) {
 
 function kiyasHucresi(oyuncu, alan, kazanan) {
   const toplam = hucre(alan, oyuncu[alan]);
-  const macBasi =
-    ALANLAR[alan].yuzde || !deger(oyuncu[alan])
+  const oran = doksanDakikaBasi(oyuncu, alan);
+  const alt =
+    !oranlanir(alan) || oran === null
       ? ""
-      : `<span class="mac-basi">${macBasiDeger(oyuncu, alan).toFixed(2)} / maç</span>`;
-  return `<td class="sayi ${kazanan ? "kazanan" : ""}">${toplam}${macBasi}</td>`;
+      : `<span class="mac-basi">${oran.toFixed(2)} / 90 dk</span>`;
+  return `<td class="sayi ${kazanan ? "kazanan" : ""}">${toplam}${alt}</td>`;
 }
 
 function karsilastirmayiCiz() {
@@ -885,7 +896,7 @@ function karsilastirmayiCiz() {
     .join("");
 
   const ayniMevki = a.position === b.position;
-  const azMac = [a, b].filter((p) => Number(p.totalMatches) < KIYAS_MIN_MAC);
+  const azMac = [a, b].filter((p) => !azOynamadi(p));
 
   sonuc.innerHTML = `
     <div class="row g-4 align-items-start">
@@ -904,18 +915,18 @@ function karsilastirmayiCiz() {
             </thead>
             <tbody>
               <tr>
-                <td class="ps-3">Mevki · Maç</td>
-                <td class="sayi">${escapeHtml(a.position)} · ${hucre("totalMatches", a.totalMatches)}</td>
-                <td class="sayi">${escapeHtml(b.position)} · ${hucre("totalMatches", b.totalMatches)}</td>
+                <td class="ps-3">Mevki · Maç · Dakika</td>
+                <td class="sayi">${escapeHtml(a.position)} · ${hucre("totalMatches", a.totalMatches)} · ${hucre("minutes", a.minutes)}</td>
+                <td class="sayi">${escapeHtml(b.position)} · ${hucre("totalMatches", b.totalMatches)} · ${hucre("minutes", b.minutes)}</td>
               </tr>
               ${satirlar}
             </tbody>
           </table>
         </div>
         <p class="kiyas-not mt-2 mb-0">
-          Kalın değer, mevkisine göre daha üst dilimde olan oyuncuyu gösterir. Sayılar maç başına çevrilerek kıyaslanır; faul ve yenilen golde az olan iyidir.
+          Kalın değer, mevkisine göre daha üst dilimde olan oyuncuyu gösterir. Sayılar 90 dakika başına çevrilerek kıyaslanır; faul, sarı kart ve yenilen golde az olan iyidir.
           ${ayniMevki ? "" : " Oyuncular farklı mevkide: her biri kendi mevkisindeki oyunculara göre değerlendirilir."}
-          ${azMac.length ? ` ${azMac.map((p) => escapeHtml(p.name)).join(" ve ")} ${KIYAS_MIN_MAC} maçtan az oynadı; dilim yanıltıcı olabilir.` : ""}
+          ${azMac.length ? ` ${azMac.map((p) => escapeHtml(p.name)).join(" ve ")} ${MIN_DAKIKA} dakikadan az oynadı; dilim yanıltıcı olabilir.` : ""}
         </p>
       </div>
     </div>`;
@@ -957,7 +968,7 @@ function karsilastirmayiCiz() {
             label: (ctx) => {
               const oyuncu = [a, b][ctx.datasetIndex];
               const alan = alanlar[ctx.dataIndex];
-              return ` ${oyuncu.name}: ${ctx.raw}. yüzdelik (${hucre(alan, oyuncu[alan])})`;
+              return ` ${oyuncu.name}: ${ctx.raw}. yüzdelik (${hucre(alan, oyuncu[alan]).replace(/<[^>]+>/g, "")})`;
             },
           },
         },

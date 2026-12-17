@@ -23,6 +23,13 @@ const playerSchema = new mongoose.Schema(
     },
     // Varsayılan değer yok: girilmeyen alan null kalır ve ekranda "Veri Yok" görünür
     totalMatches: { type: Number, required: false, min: 0 },
+    minutes: { type: Number, required: false, min: 0 },
+    rating: { type: Number, required: false, min: 0, max: 10 },
+    shotAccuracy: { type: Number, required: false, min: 0, max: 100 },
+    yellowCards: { type: Number, required: false, min: 0 },
+    redCards: { type: Number, required: false, min: 0 },
+    // Aşağıdaki xG, crosses, headerShots, ballRecoveries, longPassAccuracy ve
+    // cleanSheets API'de yok; artık kullanılmıyor, eski veriler silinmesin diye duruyor.
     starts11: { type: Number, required: false, min: 0 },
     goals: { type: Number, required: false, min: 0 },
     assists: { type: Number, required: false, min: 0 },

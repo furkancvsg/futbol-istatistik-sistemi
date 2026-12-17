@@ -44,9 +44,23 @@ describe("Oyuncu verisi doğrulama", () => {
     expect(oyuncuVerisiniHazirla({ passAccuracy: 150 }).hata).toMatch(/100/);
   });
 
-  it("gol sayısında ondalığı reddetmeli ama xG'de kabul etmeli", () => {
+  it("gol sayısında ondalığı reddetmeli ama reytingde kabul etmeli", () => {
     expect(oyuncuVerisiniHazirla({ goals: 2.5 }).hata).toMatch(/tam sayı/);
-    expect(oyuncuVerisiniHazirla({ xG: 2.5 }).veri.xG).toBe(2.5);
+    expect(oyuncuVerisiniHazirla({ rating: 7.15 }).veri.rating).toBe(7.15);
+  });
+
+  it("10'dan büyük reytingi reddetmeli", () => {
+    expect(oyuncuVerisiniHazirla({ rating: 11 }).hata).toMatch(/Reyting/);
+  });
+
+  it("API'de olmayan eski alanları (xG, kafa şutu) almamalı", () => {
+    const { veri } = oyuncuVerisiniHazirla({ xG: 2.5, headerShots: 3, goals: 1 }, { sadeceGelenler: true });
+    expect(veri).toEqual({ goals: 1 });
+  });
+
+  it("dakika maç başına 120'yi aşamaz", () => {
+    expect(tutarlilikHatasi({ totalMatches: 2, minutes: 300 })).toMatch(/Dakika/);
+    expect(tutarlilikHatasi({ totalMatches: 2, minutes: 180 })).toBeNull();
   });
 
   it("listede olmayan alanları (_id, createdAt) atmalı", () => {
@@ -66,7 +80,7 @@ describe("Oyuncu verisi doğrulama", () => {
 describe("createPlayer", () => {
   const kurucu = { role: "Kurucu Admin" };
 
-  it("forvetin isabetli şut ve kafa şutu verisini kaydetmeli", async () => {
+  it("forvetin isabetli şut, şut isabeti ve reyting verisini kaydetmeli", async () => {
     Player.create.mockImplementation(async (v) => v);
     const res = httpMocks.createResponse();
 
@@ -77,7 +91,8 @@ describe("createPlayer", () => {
           team: "Galatasaray",
           position: "Forvet",
           shotsOnTarget: "30",
-          headerShots: "7",
+          shotAccuracy: "48.5",
+          rating: "7.4",
         },
         user: kurucu,
       }),
@@ -87,7 +102,8 @@ describe("createPlayer", () => {
     expect(res.statusCode).toBe(201);
     const kaydedilen = Player.create.mock.calls[0][0];
     expect(kaydedilen.shotsOnTarget).toBe(30);
-    expect(kaydedilen.headerShots).toBe(7);
+    expect(kaydedilen.shotAccuracy).toBe(48.5);
+    expect(kaydedilen.rating).toBe(7.4);
     // Elle eklenen oyuncu veri çekme komutunda korunur
     expect(kaydedilen.elleDuzenlendi).toBe(true);
   });

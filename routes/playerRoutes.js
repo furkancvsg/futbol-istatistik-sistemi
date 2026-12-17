@@ -24,24 +24,23 @@ const requireRole = require("../middlewares/requireRole");
  *         position: { type: string, enum: [Kaleci, Defans, Bek, Orta Saha, Kanat, Forvet], example: Forvet }
  *         totalMatches: { type: integer, minimum: 0, nullable: true, example: 10 }
  *         starts11: { type: integer, minimum: 0, nullable: true, example: 8, description: totalMatches'tan büyük olamaz }
+ *         minutes: { type: integer, minimum: 0, nullable: true, example: 720, description: Maç başına en fazla 120 }
+ *         rating: { type: number, minimum: 0, maximum: 10, nullable: true, example: 7.12, description: Ortalama maç reytingi }
  *         goals: { type: integer, minimum: 0, nullable: true, example: 3 }
  *         assists: { type: integer, minimum: 0, nullable: true }
- *         xG: { type: number, minimum: 0, nullable: true }
  *         shotsOnTarget: { type: integer, minimum: 0, nullable: true }
- *         headerShots: { type: integer, minimum: 0, nullable: true }
+ *         shotAccuracy: { type: number, minimum: 0, maximum: 100, nullable: true, description: İsabetli şut / toplam şut }
  *         dribbles: { type: integer, minimum: 0, nullable: true }
- *         crosses: { type: integer, minimum: 0, nullable: true }
  *         keyPasses: { type: integer, minimum: 0, nullable: true }
  *         passAccuracy: { type: number, minimum: 0, maximum: 100, nullable: true }
- *         longPassAccuracy: { type: number, minimum: 0, maximum: 100, nullable: true }
  *         duelsWon: { type: number, minimum: 0, maximum: 100, nullable: true }
  *         tackles: { type: integer, minimum: 0, nullable: true }
  *         interceptions: { type: integer, minimum: 0, nullable: true }
- *         ballRecoveries: { type: integer, minimum: 0, nullable: true }
  *         foulsCommitted: { type: integer, minimum: 0, nullable: true }
  *         saves: { type: integer, minimum: 0, nullable: true }
  *         goalsConceded: { type: integer, minimum: 0, nullable: true }
- *         cleanSheets: { type: integer, minimum: 0, nullable: true, description: totalMatches'tan büyük olamaz }
+ *         yellowCards: { type: integer, minimum: 0, nullable: true }
+ *         redCards: { type: integer, minimum: 0, nullable: true }
  *     Takim:
  *       type: object
  *       properties:

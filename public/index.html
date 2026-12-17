@@ -350,7 +350,7 @@
       }
       .kurucu-kart { border-top: 3px solid var(--sari); }
 
-      /* Toplam / maç başı geçişi */
+      /* Toplam / 90 dakika başı geçişi */
       .gosterim {
         display: inline-flex;
         flex: none;
@@ -696,7 +696,7 @@
           <div class="d-flex gap-2 align-items-center" style="width: min(560px, 100%)">
             <div class="gosterim" role="group" aria-label="İstatistik gösterimi">
               <button id="gosterim-toplam" class="aktif" aria-pressed="true" onclick="gosterimSec('toplam')">Toplam</button>
-              <button id="gosterim-macbasi" aria-pressed="false" onclick="gosterimSec('macbasi')" title="Sayım istatistiklerini oynadığı maç sayısına böler">Maç başı</button>
+              <button id="gosterim-doksan" aria-pressed="false" onclick="gosterimSec('doksan')" title="Sayım istatistiklerini oynadığı dakikaya göre 90 dakikaya çevirir">90 dk başı</button>
             </div>
             <div class="arama flex-grow-1" style="min-width: 0">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
@@ -712,7 +712,7 @@
           <div class="kart-baslik">
             <div>
               <h2>Oyuncu karşılaştır</h2>
-              <p>İki oyuncu seç ya da listedeki <strong>Kıyasla</strong> butonunu kullan. Grafik, oyuncunun mevkisindeki diğer oyunculara göre yüzdelik dilimini gösterir.</p>
+              <p>İki oyuncu seç ya da listedeki <strong>Kıyasla</strong> butonunu kullan. Grafik, oyuncunun mevkisindeki diğer oyunculara göre yüzdelik dilimini gösterir (90 dakika başına).</p>
             </div>
             <button class="btn btn-sm btn-light border" onclick="karsilastirmayiTemizle()">Temizle</button>
           </div>
