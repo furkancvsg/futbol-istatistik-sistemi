@@ -1,0 +1,23 @@
+# Render Blueprint: Render panelinde New > Blueprint ile bu depo seçilince
+# web servisi bu ayarlarla kurulur. Ayrıntılar: README > Yayına alma
+services:
+  - type: web
+    name: super-lig-scout
+    runtime: node
+    plan: free
+    region: frankfurt
+    branch: main
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /api/saglik
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      # MongoDB Atlas bağlantı adresi: kurulumda Render panelinde elle girilir
+      - key: MONGO_URI
+        sync: false
+      # Render uzun, rastgele bir anahtar üretir
+      - key: JWT_SECRET
+        generateValue: true

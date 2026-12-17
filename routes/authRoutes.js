@@ -3,6 +3,7 @@ const router = express.Router();
 const authController = require("../controllers/authController");
 const authMiddleware = require("../middlewares/authMiddleware");
 const requireRole = require("../middlewares/requireRole");
+const { girisSiniri, kayitSiniri } = require("../middlewares/denemeSiniri");
 
 /**
  * @swagger
@@ -46,8 +47,9 @@ const requireRole = require("../middlewares/requireRole");
  *     responses:
  *       201: { description: Kayıt oluşturuldu }
  *       400: { description: "Eksik alan, kısa şifre veya kayıtlı e-posta/kullanıcı adı" }
+ *       429: { description: Bir saatte 5 kayıttan fazlası }
  */
-router.post("/register", authController.register);
+router.post("/register", kayitSiniri, authController.register);
 
 /**
  * @swagger
@@ -78,8 +80,9 @@ router.post("/register", authController.register);
  *                 username: { type: string }
  *                 responsibleTeam: { type: string }
  *       400: { description: E-posta veya şifre hatalı }
+ *       429: { description: 15 dakikada 10 denemeden fazlası }
  */
-router.post("/login", authController.login);
+router.post("/login", girisSiniri, authController.login);
 
 /**
  * @swagger

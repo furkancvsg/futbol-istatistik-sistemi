@@ -1,10 +1,18 @@
 require("dotenv").config();
 
+const uretimde = process.env.NODE_ENV === "production";
+
 // Gerekli ortam değişkenleri yoksa sunucu hiç başlamasın (bkz. .env.example)
 if (!process.env.JWT_SECRET) {
   console.error("JWT_SECRET tanımlı değil. .env dosyanızı kontrol edin.");
   process.exit(1);
 }
+// Yayındayken yerel MongoDB'ye düşmek yerine açıkça hata verilsin
+if (uretimde && !process.env.MONGO_URI) {
+  console.error("MONGO_URI tanımlı değil. Yayın ortamında MongoDB Atlas adresi zorunludur.");
+  process.exit(1);
+}
+
 const express = require("express");
 const mongoose = require("mongoose");
 const path = require("path");
@@ -14,6 +22,10 @@ const swaggerJsdoc = require("swagger-jsdoc");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+
+// Render gibi platformlarda istek bir vekil sunucudan geçer. Bu ayar olmadan
+// giriş denemesi sınırı tüm ziyaretçileri tek bir IP sanır.
+app.set("trust proxy", 1);
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
@@ -34,11 +46,8 @@ const swaggerOptions = {
         bearerAuth: { type: "http", scheme: "bearer", bearerFormat: "JWT" },
       },
     },
-    servers: [
-      {
-        url: `http://localhost:${PORT}`,
-      },
-    ],
+    // Göreli adres: Swagger hem localhost'ta hem yayındaki sitede doğru sunucuya istek atar
+    servers: [{ url: "/" }],
   },
   apis: [path.join(__dirname, "routes", "*.js")],
 };
@@ -49,26 +58,36 @@ app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerDocs));
 
 const authRoutes = require("./routes/authRoutes");
 const playerRoutes = require("./routes/playerRoutes");
+const saglikRoutes = require("./routes/saglikRoutes");
 
 app.use("/api/auth", authRoutes);
 app.use("/api/players", playerRoutes);
-
-// --- VERİTABANI BAĞLANTISI ---
-mongoose
-  .connect(
-    process.env.MONGO_URI || "mongodb://127.0.0.1:27017/futbol_kariyer_yeni_db",
-  )
-  .then(() => {
-    console.log("MongoDB bağlantısı kuruldu.");
-    console.log(`Sunucu: http://localhost:${PORT}`);
-    console.log(`Swagger dokümantasyonu: http://localhost:${PORT}/api-docs`);
-  })
-  .catch((err) => {
-    console.error("MongoDB bağlantısı kurulamadı:", err);
-  });
+app.use("/api/saglik", saglikRoutes);
 
 app.get("/", (req, res) => {
   res.sendFile(path.join(__dirname, "public", "index.html"));
 });
 
-app.listen(PORT);
+// --- SUNUCUYU BAŞLAT ---
+// Testler app'i require ettiğinde sunucu açılmaz ve veritabanına bağlanılmaz.
+if (require.main === module) {
+  mongoose
+    .connect(
+      process.env.MONGO_URI || "mongodb://127.0.0.1:27017/futbol_kariyer_yeni_db",
+    )
+    .then(() => {
+      console.log("MongoDB bağlantısı kuruldu.");
+    })
+    .catch((err) => {
+      console.error("MongoDB bağlantısı kurulamadı:", err.message);
+      // Yayında bağlantı yoksa süreç kapansın; Render yeniden başlatır
+      if (uretimde) process.exit(1);
+    });
+
+  app.listen(PORT, () => {
+    console.log(`Sunucu: http://localhost:${PORT}`);
+    console.log(`Swagger dokümantasyonu: http://localhost:${PORT}/api-docs`);
+  });
+}
+
+module.exports = app;
