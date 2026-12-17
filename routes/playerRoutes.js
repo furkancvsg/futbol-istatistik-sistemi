@@ -19,7 +19,8 @@ const requireRole = require("../middlewares/requireRole");
  *       required: [name, team, position]
  *       properties:
  *         name: { type: string, example: Deneme Oyuncu }
- *         team: { type: string, description: Ligde kayıtlı bir takım, example: Galatasaray }
+ *         team: { type: string, description: "Ligde kayıtlı bir takımın adı. Sunucu bunu takımın kimliğine çevirip teamId olarak saklar", example: Galatasaray }
+ *         teamId: { type: string, readOnly: true, description: Takımın kimliği (Team._id) }
  *         position: { type: string, enum: [Kaleci, Defans, Bek, Orta Saha, Kanat, Forvet], example: Forvet }
  *         totalMatches: { type: integer, minimum: 0, nullable: true, example: 10 }
  *         starts11: { type: integer, minimum: 0, nullable: true, example: 8, description: totalMatches'tan büyük olamaz }

@@ -162,6 +162,7 @@ function oyuncuyuCevir(kayit, ligId) {
 //   ekle     -> sistemde yok
 //   guncelle -> API'den gelmiş ve kimse elle düzenlememiş
 //   koru     -> admin elle eklemiş ya da düzenlemiş; üzerine yazılmaz
+// Elle eklenmiş oyuncuyla eşleşme: aynı takım kimliği ve aksan bağımsız aynı isim.
 function oyuncuKarari(mevcutlar, oyuncu, apiId, isSameTeam) {
   const kayit =
     mevcutlar.find((p) => p.apiId === apiId) ||
@@ -169,7 +170,7 @@ function oyuncuKarari(mevcutlar, oyuncu, apiId, isSameTeam) {
       (p) =>
         !p.apiId &&
         isSameTeam(p.name, oyuncu.name) &&
-        isSameTeam(p.team, oyuncu.team),
+        String(p.teamId) === String(oyuncu.teamId),
     );
   if (!kayit) return { islem: "ekle" };
   if (kayit.elleDuzenlendi || !kayit.apiId) return { islem: "koru", kayit };

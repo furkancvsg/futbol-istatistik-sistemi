@@ -80,8 +80,17 @@ if (require.main === module) {
     .connect(
       process.env.MONGO_URI || "mongodb://127.0.0.1:27017/futbol_kariyer_yeni_db",
     )
-    .then(() => {
+    .then(async () => {
       console.log("MongoDB bağlantısı kuruldu.");
+      // Eski veritabanlarında oyuncular takıma isimle bağlı olabilir
+      const eski = await mongoose.connection.db
+        .collection("players")
+        .countDocuments({ teamId: { $exists: false } });
+      if (eski > 0) {
+        console.warn(
+          `UYARI: ${eski} oyuncu takımına kimlikle bağlı değil. Düzeltmek için: npm run takim-bagla -- --evet`,
+        );
+      }
     })
     .catch((err) => {
       console.error("MongoDB bağlantısı kurulamadı:", err.message);

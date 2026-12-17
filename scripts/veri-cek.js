@@ -87,31 +87,31 @@ class GunlukSinirHatasi extends Error {
   }
 }
 
-// Takımın adını Türkçe yazılışa çevirir ("Besiktas" -> "Beşiktaş"). Oyuncuların
-// takım adı ve takım adminlerinin sorumlu olduğu takım da birlikte güncellenir.
+// Takımın adını Türkçe yazılışa çevirir ("Besiktas" -> "Beşiktaş"). Oyuncular
+// takıma kimlikle bağlı olduğu için etkilenmez; takım adminlerinin sorumlu
+// olduğu takım adı birlikte güncellenir.
 async function takimiYenidenAdlandir(takim, yeniAd, mevcutlar) {
   if (mevcutlar.some((t) => t !== takim && t.name === yeniAd)) {
     console.warn(`  "${takim.name}" yeniden adlandırılamadı: "${yeniAd}" adında başka bir takım var.`);
     return;
   }
   const eskiAd = takim.name;
-  // Önce takım kaydedilir; başarısız olursa oyuncular ve adminler eski adda kalır
+  // Önce takım kaydedilir; başarısız olursa adminler eski adda kalır
   takim.name = yeniAd;
   await takim.save();
-  await Player.updateMany({ team: eskiAd }, { $set: { team: yeniAd } });
   await User.updateMany({ responsibleTeam: eskiAd }, { $set: { responsibleTeam: yeniAd } });
   console.log(`  ${eskiAd} -> ${yeniAd}`);
 }
 
 // Bir oyuncunun neden kaydedilmeyeceğini söyler (sorun yoksa null)
-function atlamaSebebi(kayit, ligId, takimAdlari) {
+function atlamaSebebi(kayit, ligId, takimlar) {
   const ligdekiler = (kayit.statistics || []).filter((s) => s.league && s.league.id === ligId);
   if (ligdekiler.length === 0) return "bu lig için istatistiği yok.";
   const cevrilen = oyuncuyuCevir(kayit, ligId);
   if (!cevrilen) {
     return "API'ye göre bu ligde hiç maça çıkmamış ya da mevkisi tanınmıyor.";
   }
-  if (!takimAdlari.get(cevrilen.apiTeamId)) {
+  if (!takimlar.get(cevrilen.apiTeamId)) {
     return `takımı (API kimliği ${cevrilen.apiTeamId}) bizim puan tablomuzda yok.`;
   }
   return null;
@@ -125,7 +125,7 @@ async function oyuncuAra(ligId, sezon, isim) {
   if (takimlar.length === 0) {
     throw new Error("Önce puan tablosunu çekin: npm run veri-cek -- --sezon " + sezon + " --sadece-tablo");
   }
-  const takimAdlari = new Map(takimlar.map((t) => [t.apiId, t.name]));
+  const takimHaritasi = new Map(takimlar.map((t) => [t.apiId, t]));
 
   const veri = await istek("/players", { league: ligId, season: sezon, search: isim });
   const bulunanlar = veri.response || [];
@@ -146,16 +146,16 @@ async function oyuncuAra(ligId, sezon, isim) {
           `maç ${g.appearences}, ilk 11 ${g.lineups}, mevki ${g.position}`,
       );
     }
-    const sebep = atlamaSebebi(kayit, ligId, takimAdlari);
+    const sebep = atlamaSebebi(kayit, ligId, takimHaritasi);
     if (sebep) console.log(`    Kaydedilmedi: ${sebep}`);
-    await oyuncuyuYaz(kayit, ligId, takimAdlari, mevcutlar, sayac);
+    await oyuncuyuYaz(kayit, ligId, takimHaritasi, mevcutlar, sayac);
   }
   console.log(
     `Oyuncular: ${sayac.yeni} yeni, ${sayac.guncellenen} güncellendi, ${sayac.korunan} korundu, ${sayac.atlanan} atlandı.`,
   );
 }
 
-// Puan tablosunu yazar; API takım kimliği -> bizdeki takım adı eşlemesini döndürür
+// Puan tablosunu yazar; API takım kimliği -> bizdeki takım kaydı eşlemesini döndürür
 async function puanTablosunuYaz(ligId, sezon) {
   const satirlar = puanTablosunuCevir(
     await istek("/standings", { league: ligId, season: sezon }),
@@ -167,7 +167,7 @@ async function puanTablosunuYaz(ligId, sezon) {
   }
 
   const mevcutlar = await Team.find();
-  const takimAdlari = new Map();
+  const takimHaritasi = new Map();
   let eklenen = 0;
   let guncellenen = 0;
 
@@ -187,20 +187,20 @@ async function puanTablosunuYaz(ligId, sezon) {
       mevcutlar.push(takim);
       eklenen++;
     }
-    takimAdlari.set(apiId, takim.name);
+    takimHaritasi.set(apiId, takim);
   }
 
   console.log(
     `Puan tablosu: ${satirlar.length} takım (${eklenen} yeni, ${guncellenen} güncellendi).`,
   );
-  return takimAdlari;
+  return takimHaritasi;
 }
 
-async function oyunculariYaz(ligId, sezon, takimAdlari) {
+async function oyunculariYaz(ligId, sezon, takimHaritasi) {
   const mevcutlar = await Player.find();
   const islenenler = new Set(); // Transfer olan oyuncu iki takımda da çıkabilir
   const sayac = { yeni: 0, guncellenen: 0, korunan: 0, atlanan: 0 };
-  const takimlar = [...takimAdlari.entries()];
+  const takimlar = [...takimHaritasi.entries()].map(([apiId, t]) => [apiId, t.name]);
   let sira = baslangicTakimi;
 
   try {
@@ -221,7 +221,7 @@ async function oyunculariYaz(ligId, sezon, takimAdlari) {
         for (const kayit of veri.response || []) {
           if (islenenler.has(kayit.player.id)) continue;
           islenenler.add(kayit.player.id);
-          await oyuncuyuYaz(kayit, ligId, takimAdlari, mevcutlar, sayac);
+          await oyuncuyuYaz(kayit, ligId, takimHaritasi, mevcutlar, sayac);
         }
         sayfa++;
       }
@@ -245,23 +245,24 @@ async function oyunculariYaz(ligId, sezon, takimAdlari) {
   );
 }
 
-async function oyuncuyuYaz(apiKaydi, ligId, takimAdlari, mevcutlar, sayac) {
+async function oyuncuyuYaz(apiKaydi, ligId, takimHaritasi, mevcutlar, sayac) {
   const cevrilen = oyuncuyuCevir(apiKaydi, ligId);
-  const takimAdi = cevrilen && takimAdlari.get(cevrilen.apiTeamId);
-  if (!cevrilen || !takimAdi) {
+  const takim = cevrilen && takimHaritasi.get(cevrilen.apiTeamId);
+  if (!cevrilen || !takim) {
     sayac.atlanan++;
     return;
   }
 
   const { apiId, apiTeamId, ...ham } = cevrilen;
-  const { veri, hata } = oyuncuVerisiniHazirla({ ...ham, team: takimAdi });
+  const { veri, hata } = oyuncuVerisiniHazirla(ham);
   const sorun = hata || tutarlilikHatasi(veri);
   if (sorun) {
-    console.warn(`  Atlandı: ${ham.name} (${takimAdi}) - ${sorun}`);
+    console.warn(`  Atlandı: ${ham.name} (${takim.name}) - ${sorun}`);
     sayac.atlanan++;
     return;
   }
-  const oyuncu = mevkiDisiAlanlariTemizle(veri);
+  // Oyuncu takımına kimlikle bağlanır
+  const oyuncu = { ...mevkiDisiAlanlariTemizle(veri), teamId: takim._id };
 
   const { islem, kayit } = oyuncuKarari(mevcutlar, oyuncu, apiId, isSameTeam);
   if (islem === "koru") {
@@ -288,6 +289,17 @@ async function oyuncuyuYaz(apiKaydi, ligId, takimAdlari, mevcutlar, sayac) {
       process.env.MONGO_URI || "mongodb://127.0.0.1:27017/futbol_kariyer_yeni_db",
     );
 
+    // Takıma isimle bağlı eski oyuncular varken veri çekilirse elle eklenen
+    // oyuncular tanınmaz ve çoğalır: önce taşıma komutu çalıştırılmalı.
+    const baglanmamis = await mongoose.connection.db
+      .collection("players")
+      .countDocuments({ teamId: { $exists: false } });
+    if (baglanmamis > 0) {
+      throw new Error(
+        `${baglanmamis} oyuncu takımına kimlikle bağlı değil. Önce şunu çalıştırın: npm run takim-bagla -- --evet`,
+      );
+    }
+
     let ligId = Number(process.env.LIG_ID) || null;
     let sezon = Number(arguman("--sezon")) || null;
     if (!ligId || !sezon) {
@@ -302,8 +314,8 @@ async function oyuncuyuYaz(apiKaydi, ligId, takimAdlari, mevcutlar, sayac) {
 
     if (aranan) return await oyuncuAra(ligId, sezon, aranan);
 
-    const takimAdlari = await puanTablosunuYaz(ligId, sezon);
-    if (!sadeceTablo) await oyunculariYaz(ligId, sezon, takimAdlari);
+    const takimHaritasi = await puanTablosunuYaz(ligId, sezon);
+    if (!sadeceTablo) await oyunculariYaz(ligId, sezon, takimHaritasi);
   } catch (err) {
     console.error("\nVeri çekilemedi:", err.message);
     process.exitCode = 1;

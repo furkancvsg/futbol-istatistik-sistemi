@@ -17,7 +17,11 @@ const {
   tutarlilikHatasi,
 } = require("../utils/oyuncuVerisi");
 
-const LIG = [{ name: "Galatasaray" }, { name: "Fenerbahçe" }, { name: "Beşiktaş" }];
+const LIG = [
+  { _id: "t-gs", name: "Galatasaray" },
+  { _id: "t-fb", name: "Fenerbahçe" },
+  { _id: "t-bjk", name: "Beşiktaş" },
+];
 
 function istek({ body = {}, params = {}, user } = {}) {
   const req = httpMocks.createRequest({ body, params });
@@ -28,6 +32,7 @@ function istek({ body = {}, params = {}, user } = {}) {
 beforeEach(() => {
   jest.clearAllMocks();
   Team.find.mockResolvedValue(LIG);
+  Team.findById.mockImplementation(async (id) => LIG.find((t) => t._id === id) || null);
 });
 
 describe("Oyuncu verisi doğrulama", () => {
@@ -100,7 +105,7 @@ describe("createPlayer", () => {
     expect(Player.create).not.toHaveBeenCalled();
   });
 
-  it("takım adını resmi haliyle kaydetmeli", async () => {
+  it("oyuncuyu takımına kimlikle bağlamalı", async () => {
     Player.create.mockImplementation(async (v) => v);
     const res = httpMocks.createResponse();
     await playerController.createPlayer(
@@ -111,7 +116,11 @@ describe("createPlayer", () => {
       res,
     );
     expect(res.statusCode).toBe(201);
-    expect(Player.create.mock.calls[0][0].team).toBe("Fenerbahçe");
+    const kaydedilen = Player.create.mock.calls[0][0];
+    expect(kaydedilen.teamId).toBe("t-fb");
+    expect(kaydedilen.team).toBeUndefined(); // isim veritabanına yazılmaz
+    // Cevapta takım adı yine de görünür
+    expect(res._getJSONData().player.team).toBe("Fenerbahçe");
   });
 });
 
@@ -119,7 +128,7 @@ describe("updatePlayer", () => {
   it("11 başlamayı mevcut toplam maçın üstüne çıkaramamalı", async () => {
     Player.findById.mockResolvedValue({
       _id: "p1",
-      team: "Galatasaray",
+      teamId: "t-gs",
       totalMatches: 10,
     });
     const res = httpMocks.createResponse();
@@ -159,7 +168,7 @@ describe("Takım işlemleri", () => {
 
   it("oyuncusu olan takımı silmemeli", async () => {
     Team.findById.mockResolvedValue({ _id: "t1", name: "Beşiktaş" });
-    Player.find.mockResolvedValue([{ team: "Beşiktaş" }, { team: "Galatasaray" }]);
+    Player.countDocuments.mockResolvedValue(1);
     User.find.mockResolvedValue([]);
     const res = httpMocks.createResponse();
 
@@ -169,12 +178,13 @@ describe("Takım işlemleri", () => {
     );
 
     expect(res.statusCode).toBe(409);
+    expect(Player.countDocuments).toHaveBeenCalledWith({ teamId: "t1" });
     expect(Team.findByIdAndDelete).not.toHaveBeenCalled();
   });
 
   it("oyuncusu ve admini olmayan takımı silmeli", async () => {
     Team.findById.mockResolvedValue({ _id: "t1", name: "Beşiktaş" });
-    Player.find.mockResolvedValue([{ team: "Galatasaray" }]);
+    Player.countDocuments.mockResolvedValue(0);
     User.find.mockResolvedValue([]);
     const res = httpMocks.createResponse();
 
@@ -305,5 +315,38 @@ describe("register şifre tekrarı", () => {
     );
     expect(res.statusCode).toBe(400);
     expect(res._getJSONData().error).toMatch(/aynı değil/);
+  });
+});
+
+describe("Takım kimliği taşıma (takim-bagla)", () => {
+  const { takimEslestir } = require("../utils/takimBagla");
+
+  it("eski isimle bağlı oyuncuları aksan bağımsız eşleştirmeli", () => {
+    const { eslesenler, eslesmeyenler } = takimEslestir(
+      [
+        { _id: "p1", name: "Dzeko", team: "fenerbahce" },
+        { _id: "p2", name: "Icardi", team: "GALATASARAY" },
+        { _id: "p3", name: "Kayıp", team: "Ligden Düşen FK" },
+      ],
+      LIG,
+    );
+    expect(eslesenler).toEqual([
+      { _id: "p1", teamId: "t-fb" },
+      { _id: "p2", teamId: "t-gs" },
+    ]);
+    expect(eslesmeyenler.map((o) => o._id)).toEqual(["p3"]);
+  });
+});
+
+describe("oyuncuCiktisi", () => {
+  const { oyuncuCiktisi } = require("../utils/oyuncuCiktisi");
+
+  it("populate edilmiş takımı ad ve kimliğe ayırmalı", () => {
+    const sonuc = oyuncuCiktisi({ name: "Icardi", teamId: { _id: "t-gs", name: "Galatasaray" } });
+    expect(sonuc).toMatchObject({ name: "Icardi", teamId: "t-gs", team: "Galatasaray" });
+  });
+
+  it("takımı silinmiş oyuncuda team null olmalı", () => {
+    expect(oyuncuCiktisi({ name: "X", teamId: null }).team).toBeNull();
   });
 });

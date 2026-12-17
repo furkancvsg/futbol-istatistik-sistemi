@@ -39,4 +39,21 @@ async function resmiTakimAdi(isim) {
   return bulunan ? bulunan.name : null;
 }
 
-module.exports = { normalizeTeam, isSameTeam, resmiTakimAdi };
+// Verilen isme karşılık gelen ligdeki takımı ({ _id, name }) döndürür.
+// "fenerbahce" -> Fenerbahçe takımı. Ligde yoksa null.
+async function takimBul(isim) {
+  if (!normalizeTeam(isim)) return null;
+  const Team = require("../models/Teams");
+  const takimlar = await Team.find({}, "name");
+  return takimlar.find((t) => isSameTeam(t.name, isim)) || null;
+}
+
+// Kimliği verilen takımın adı (takım silinmiş ya da kimlik boşsa "")
+async function takimAdi(teamId) {
+  if (!teamId) return "";
+  const Team = require("../models/Teams");
+  const takim = await Team.findById(teamId, "name");
+  return takim ? takim.name : "";
+}
+
+module.exports = { normalizeTeam, isSameTeam, resmiTakimAdi, takimBul, takimAdi };

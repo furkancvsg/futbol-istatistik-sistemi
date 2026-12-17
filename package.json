@@ -11,7 +11,8 @@
     "test": "jest",
     "db:sifirla": "node scripts/db-sifirla.js",
     "kurucu": "node scripts/kurucu-yap.js",
-    "veri-cek": "node scripts/veri-cek.js"
+    "veri-cek": "node scripts/veri-cek.js",
+    "takim-bagla": "node scripts/takim-bagla.js"
   },
   "keywords": [],
   "author": "",
