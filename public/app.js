@@ -367,20 +367,20 @@ function renderSummary() {
   const golKrali = enIyi("goals");
   const asistKrali = enIyi("assists");
 
-  const ozet = (etiket, deger_, alt, renk) => `
+  const ozet = (etiket, deger_, alt) => `
     <div class="col-6 col-lg-3">
       <div class="kart ozet">
         <span class="etiket">${etiket}</span>
-        <span class="ozet-deger tabular" style="color:${renk}">${deger_}</span>
+        <span class="ozet-deger">${deger_}</span>
         <span class="ozet-alt" title="${alt}">${alt}</span>
       </div>
     </div>`;
 
   kutu.innerHTML = [
-    ozet("Lider", lider ? escapeHtml(lider.name) : "–", lider ? `${lider.p} puan · ${lider.o} maç` : "Takım yok", "var(--metin)"),
-    ozet("Gol kralı", golKrali ? golKrali.goals : "–", golKrali ? `${escapeHtml(golKrali.name)} · ${escapeHtml(golKrali.team)}` : "Veri yok", "var(--yesil)"),
-    ozet("Asist kralı", asistKrali ? asistKrali.assists : "–", asistKrali ? `${escapeHtml(asistKrali.name)} · ${escapeHtml(asistKrali.team)}` : "Veri yok", "var(--mavi)"),
-    ozet("Oyuncu", allPlayers.length, `${takimlar.length} takımda`, "var(--metin)"),
+    ozet("Lider", lider ? escapeHtml(lider.name) : "–", lider ? `${lider.p} puan, ${lider.o} maçta` : "Takım yok"),
+    ozet("Gol kralı", golKrali ? golKrali.goals : "–", golKrali ? `${escapeHtml(golKrali.name)}, ${escapeHtml(golKrali.team)}` : "Veri yok"),
+    ozet("Asist kralı", asistKrali ? asistKrali.assists : "–", asistKrali ? `${escapeHtml(asistKrali.name)}, ${escapeHtml(asistKrali.team)}` : "Veri yok"),
+    ozet("Oyuncu", allPlayers.length, `${takimlar.length} takımda`),
   ].join("");
 }
 
@@ -966,13 +966,13 @@ function karsilastirmayiCiz() {
           min: 0,
           max: 100,
           ticks: { stepSize: 25, display: false },
-          grid: { color: "#e5e9f0" },
-          angleLines: { color: "#e5e9f0" },
-          pointLabels: { font: { family: "Inter", size: 12, weight: "600" }, color: "#334155" },
+          grid: { color: "#dde3db" },
+          angleLines: { color: "#dde3db" },
+          pointLabels: { font: { family: "Barlow Condensed", size: 15, weight: "600" }, color: "#2c3a35" },
         },
       },
       plugins: {
-        legend: { position: "bottom", labels: { font: { family: "Inter" }, usePointStyle: true, boxWidth: 8, boxHeight: 8 } },
+        legend: { position: "bottom", labels: { font: { family: "Barlow" }, usePointStyle: true, boxWidth: 8, boxHeight: 8 } },
         tooltip: {
           callbacks: {
             label: (ctx) => {

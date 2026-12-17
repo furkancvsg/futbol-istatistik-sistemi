@@ -11,32 +11,37 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700;800&display=swap"
       rel="stylesheet"
     />
 
     <style>
       :root {
-        --lacivert: #0b1626;
-        --lacivert-2: #13233a;
-        --cizgi: #e5e9f0;
-        --zemin: #f3f5f9;
-        --metin: #0f1b2d;
-        --soluk: #64748b;
-        --yesil: #12a150;
-        --yesil-acik: #e8f7ee;
-        --mavi: #2563eb;
-        --mavi-acik: #eaf1ff;
-        --kirmizi: #dc2626;
-        --sari: #f5b301;
-        --golge: 0 1px 2px rgba(15, 27, 45, 0.04), 0 4px 16px rgba(15, 27, 45, 0.06);
+        /* Çim, tebeşir ve skorbord: renkler sahadan */
+        --lacivert: #123b2c; /* çim (koyu) */
+        --lacivert-2: #18503b;
+        --cizgi: #d6ddd5;
+        --zemin: #eef1ec;
+        --metin: #172026;
+        --soluk: #5d6b66;
+        --yesil: #1f7a4d;
+        --yesil-acik: #e3f0e7;
+        --mavi: #1f5fad;
+        --mavi-acik: #e6eef8;
+        --kirmizi: #c8102e;
+        --sari: #f2b33d; /* skorbord kehribarı */
+        --dar: "Barlow Condensed", "Arial Narrow", sans-serif;
+        --golge: 0 1px 0 rgba(23, 32, 38, 0.04);
       }
       body {
-        font-family: "Inter", system-ui, sans-serif;
+        font-family: "Barlow", system-ui, sans-serif;
         background: var(--zemin);
         color: var(--metin);
-        font-size: 14px;
+        font-size: 15px;
+        line-height: 1.5;
       }
+      :focus-visible { outline: 2px solid var(--mavi); outline-offset: 2px; }
+      h1, h2, h3, .h5, .h6 { font-family: var(--dar); letter-spacing: 0.1px; }
       .tabular { font-variant-numeric: tabular-nums; }
 
       /* Üst menü */
@@ -49,19 +54,20 @@
         align-items: center;
         gap: 10px;
         color: #fff;
-        font-weight: 800;
-        font-size: 18px;
-        letter-spacing: -0.3px;
+        font-family: var(--dar);
+        font-weight: 700;
+        font-size: 22px;
+        letter-spacing: 0.2px;
       }
       .logo-isaret {
         width: 30px;
         height: 30px;
         border-radius: 8px;
-        background: linear-gradient(135deg, var(--yesil), #0b7a3b);
+        background: var(--sari);
         display: grid;
         place-items: center;
       }
-      .logo small { color: #8aa0bd; font-weight: 500; font-size: 13px; }
+      .logo small { color: #9fbfb0; font-weight: 500; font-size: 16px; }
       .kullanici-cip {
         display: flex;
         align-items: center;
@@ -104,7 +110,7 @@
       .kart {
         background: #fff;
         border: 1px solid var(--cizgi);
-        border-radius: 14px;
+        border-radius: 10px;
         box-shadow: var(--golge);
       }
       .kart-baslik {
@@ -114,14 +120,12 @@
         gap: 12px;
         padding: 18px 20px 12px;
       }
-      .kart-baslik h2 { font-size: 17px; font-weight: 700; margin: 0; }
-      .kart-baslik p { color: var(--soluk); font-size: 13px; margin: 2px 0 0; }
+      .kart-baslik h2 { font-size: 24px; font-weight: 700; margin: 0; line-height: 1.1; }
+      .kart-baslik p { color: var(--soluk); font-size: 14px; margin: 4px 0 0; max-width: 70ch; }
       .kart-govde { padding: 0 20px 20px; }
       .etiket {
-        font-size: 11px;
-        font-weight: 700;
-        letter-spacing: 0.6px;
-        text-transform: uppercase;
+        font-size: 13px;
+        font-weight: 600;
         color: var(--soluk);
       }
 
@@ -137,9 +141,8 @@
         background: #fff;
       }
       .giris-tanitim {
-        background:
-          radial-gradient(circle at 85% 15%, rgba(18, 161, 80, 0.35), transparent 45%),
-          linear-gradient(160deg, var(--lacivert) 0%, var(--lacivert-2) 100%);
+        /* Biçilmiş çim şeritleri */
+        background: repeating-linear-gradient(90deg, #123b2c 0 64px, #164532 64px 128px);
         color: #fff;
         padding: 56px 48px;
         display: flex;
@@ -147,70 +150,109 @@
         justify-content: space-between;
         position: relative;
       }
-      .giris-tanitim::after {
-        /* Saha çizgileri */
+      /* Saha çizgileri: sağ kenar orta saha çizgisi, üzerinde santra yuvarlağı */
+      .giris-tanitim::before {
         content: "";
         position: absolute;
-        right: -90px;
-        bottom: -90px;
-        width: 320px;
-        height: 320px;
-        border: 2px solid rgba(255, 255, 255, 0.07);
+        top: 0;
+        bottom: 0;
+        right: 0;
+        border-right: 2px solid rgba(255, 255, 255, 0.18);
+      }
+      .giris-tanitim::after {
+        content: "";
+        position: absolute;
+        right: -140px;
+        top: 50%;
+        width: 280px;
+        height: 280px;
+        margin-top: -140px;
+        border: 2px solid rgba(255, 255, 255, 0.18);
         border-radius: 50%;
       }
-      .giris-tanitim h1 { font-size: 34px; font-weight: 800; letter-spacing: -0.8px; line-height: 1.15; }
-      .giris-tanitim p { color: #a9bbd3; font-size: 15px; max-width: 420px; }
+      .giris-tanitim > * { position: relative; z-index: 1; }
+      .giris-tanitim h1 { font-size: 46px; font-weight: 700; letter-spacing: 0; line-height: 1.02; }
+      .giris-tanitim p { color: #c4d6cc; font-size: 16px; max-width: 420px; }
       .ozellik { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 16px; }
       .ozellik-nokta {
         flex: none;
-        width: 26px;
-        height: 26px;
-        border-radius: 8px;
-        background: rgba(255, 255, 255, 0.08);
-        display: grid;
-        place-items: center;
-        color: #6ee7a0;
-        font-weight: 800;
-        font-size: 12px;
+        width: 14px;
+        height: 3px;
+        margin-top: 10px;
+        border-radius: 2px;
+        background: var(--sari);
       }
       .ozellik strong { display: block; font-size: 14px; }
-      .ozellik span { color: #a9bbd3; font-size: 13px; }
+      .ozellik span { color: #c4d6cc; font-size: 14px; }
       .giris-form { padding: 56px 48px; display: flex; flex-direction: column; justify-content: center; }
-      .giris-form h3 { font-weight: 800; letter-spacing: -0.4px; }
+      .giris-form h3 { font-family: var(--dar); font-weight: 700; font-size: 32px; }
       .form-control, .form-select { border-color: #d7dde7; border-radius: 9px; font-size: 14px; }
       .form-control:focus, .form-select:focus { border-color: var(--mavi); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12); }
-      .form-label { font-size: 12px; font-weight: 600; color: #475569; margin-bottom: 4px; }
-      .btn { border-radius: 9px; font-weight: 600; }
+      .form-label { font-size: 13px; font-weight: 600; color: #3e4b47; margin-bottom: 4px; }
+      .btn { border-radius: 8px; font-weight: 600; }
       .btn-ana { background: var(--lacivert); color: #fff; }
       .btn-ana:hover { background: var(--lacivert-2); color: #fff; }
       .btn-yesil { background: var(--yesil); color: #fff; }
-      .btn-yesil:hover { background: #0e8a44; color: #fff; }
+      .btn-yesil:hover { background: #18633e; color: #fff; }
       @media (max-width: 900px) {
-        .giris-sarmal { grid-template-columns: 1fr; }
-        .giris-tanitim { padding: 32px 28px; }
-        .giris-form { padding: 32px 28px; }
+        .giris-sarmal { grid-template-columns: 1fr; min-height: 0; }
+        .giris-tanitim { padding: 28px 24px; }
+        .giris-tanitim h1 { font-size: 34px; }
+        /* Telefonda form öne çıksın: özellik listesi ve saha çizgileri gizlenir */
+        .giris-tanitim .ozellikler,
+        .giris-tanitim::before,
+        .giris-tanitim::after { display: none; }
+        .giris-form { padding: 28px 24px; }
       }
 
-      /* Özet kutuları */
+      /* Özet: stadyum skorbordu */
+      #stats-summary {
+        --bs-gutter-x: 0;
+        --bs-gutter-y: 0;
+        margin-left: 0;
+        margin-right: 0;
+        background: var(--lacivert);
+        border-radius: 10px;
+        overflow: hidden;
+      }
+      #stats-summary > div + div .ozet { border-left: 1px solid rgba(255, 255, 255, 0.1); }
       .ozet {
-        padding: 16px 18px;
+        padding: 18px 22px 20px;
         display: flex;
         flex-direction: column;
-        gap: 4px;
+        gap: 2px;
         height: 100%;
+        background: transparent;
+        border: none;
+        border-radius: 0;
+        box-shadow: none;
       }
-      .ozet-deger { font-size: 26px; font-weight: 800; letter-spacing: -0.6px; line-height: 1.1; }
-      .ozet-alt { color: var(--soluk); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .ozet .etiket { color: #9fbfb0; font-size: 14px; }
+      .ozet-deger {
+        font-family: var(--dar);
+        font-size: clamp(30px, 7.5vw, 44px);
+        font-weight: 700;
+        line-height: 1;
+        color: var(--sari);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .ozet-alt { color: #dbe7e0; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      @media (max-width: 991px) {
+        #stats-summary > div:nth-child(3) .ozet { border-left: none; }
+        #stats-summary > div:nth-child(n + 3) .ozet { border-top: 1px solid rgba(255, 255, 255, 0.1); }
+      }
 
       /* Tablolar */
       .tablo { width: 100%; border-collapse: separate; border-spacing: 0; }
       .tablo th {
-        font-size: 11px;
-        font-weight: 700;
-        letter-spacing: 0.5px;
-        text-transform: uppercase;
+        font-family: var(--dar);
+        font-size: 15px;
+        font-weight: 600;
         color: var(--soluk);
-        background: #f8fafc;
+        background: #f6f8f5;
         border-bottom: 1px solid var(--cizgi);
         padding: 10px 10px;
         white-space: nowrap;
@@ -218,17 +260,18 @@
       }
       .tablo td {
         padding: 10px 10px;
-        border-bottom: 1px solid #eef1f5;
+        border-bottom: 1px solid #e8ece6;
         vertical-align: middle;
       }
       .tablo tbody tr:last-child td { border-bottom: none; }
       .tablo tbody tr { transition: background 0.12s; }
-      .tablo tbody tr:hover { background: #f7f9fc; }
+      .tablo tbody tr:hover { background: #f4f7f2; }
       .tablo .sayi { text-align: center; font-variant-numeric: tabular-nums; }
+      .tablo td.sayi { font-family: var(--dar); font-size: 17px; font-weight: 500; }
       .tablo th.siralanabilir { cursor: pointer; }
       .tablo th.siralanabilir:hover { color: var(--metin); }
       .tablo th.aktif { color: var(--mavi); }
-      .tablo-kap { border: 1px solid var(--cizgi); border-radius: 12px; overflow: auto; background: #fff; }
+      .tablo-kap { border: 1px solid var(--cizgi); border-radius: 8px; overflow: auto; background: #fff; }
 
       /* Puan tablosu */
       .puan-satir { cursor: pointer; }
@@ -239,15 +282,16 @@
         place-items: center;
         width: 26px;
         height: 26px;
-        border-radius: 7px;
+        border-radius: 6px;
+        font-family: var(--dar);
         font-weight: 700;
-        font-size: 12px;
-        background: #eef2f7;
-        color: #334155;
+        font-size: 16px;
+        background: #e9eee7;
+        color: #2c3a35;
       }
-      .sira.lider { background: var(--sari); color: #3d2c00; }
+      .sira.lider { background: var(--sari); color: #3a2a00; }
       .takim-adi { font-weight: 600; }
-      .puan { font-weight: 800; font-size: 15px; }
+      .tablo td.puan { font-weight: 700; font-size: 20px; }
       .av-arti { color: var(--yesil); }
       .av-eksi { color: var(--kirmizi); }
       .btn-sil-ikon {
@@ -270,14 +314,14 @@
         gap: 10px;
         margin: 22px 0 10px;
       }
-      .mevki-baslik h3 { font-size: 15px; font-weight: 700; margin: 0; }
+      .mevki-baslik h3 { font-size: 21px; font-weight: 700; margin: 0; }
       .mevki-sayac {
         font-size: 12px;
         font-weight: 600;
         color: var(--soluk);
-        background: #eef2f7;
+        background: #e4eae2;
         border-radius: 999px;
-        padding: 2px 9px;
+        padding: 1px 9px;
       }
       .mevki-cizgi { width: 4px; height: 18px; border-radius: 4px; }
       .mevki-tahmin {
@@ -431,8 +475,12 @@
         border-left: 4px solid #8aa0bd;
         animation: bildirimGel 0.18s ease-out;
       }
-      .bildirim.basari { border-left-color: #22c55e; }
+      .bildirim.basari { border-left-color: var(--sari); }
       .bildirim.hata { border-left-color: #f87171; }
+      @media (prefers-reduced-motion: reduce) {
+        .bildirim { animation: none; }
+        html { scroll-behavior: auto; }
+      }
       @keyframes bildirimGel {
         from { transform: translateY(8px); opacity: 0; }
         to { transform: none; opacity: 1; }
@@ -468,14 +516,14 @@
         <div class="giris-sarmal">
           <div class="giris-tanitim">
             <div>
-              <div class="etiket mb-3" style="color: #6ee7a0">2024-25 Süper Lig verisiyle</div>
+              <div class="etiket mb-3" style="color: var(--sari)">2024-25 Süper Lig verisiyle</div>
               <h1 class="mb-3">Oyuncuları mevkiye göre<br />karşılaştır, kadronu yönet.</h1>
               <p>Puan tablosundan bir takım seç, oyuncuların mevkiye özel istatistiklerini incele. Kulüp yöneticileri kendi takımlarının verisini günceller.</p>
             </div>
-            <div class="mt-4">
-              <div class="ozellik"><span class="ozellik-nokta">1</span><div><strong>Gerçek veri</strong><span>19 takım ve 400'den fazla oyuncu, API-Football'dan.</span></div></div>
-              <div class="ozellik"><span class="ozellik-nokta">2</span><div><strong>Mevkiye özel analiz</strong><span>Kalecide kurtarış, forvette isabetli şut, orta sahada kilit pas.</span></div></div>
-              <div class="ozellik mb-0"><span class="ozellik-nokta">3</span><div><strong>Rol tabanlı yetki</strong><span>Kullanıcı, Takım Admini, Süper Admin ve Kurucu Admin.</span></div></div>
+            <div class="mt-4 ozellikler">
+              <div class="ozellik"><span class="ozellik-nokta" aria-hidden="true"></span><div><strong>Gerçek veri</strong><span>19 takım ve 400'den fazla oyuncu, API-Football'dan.</span></div></div>
+              <div class="ozellik"><span class="ozellik-nokta" aria-hidden="true"></span><div><strong>Mevkiye özel analiz</strong><span>Kalecide kurtarış, forvette isabetli şut, orta sahada kilit pas.</span></div></div>
+              <div class="ozellik mb-0"><span class="ozellik-nokta" aria-hidden="true"></span><div><strong>Rol tabanlı yetki</strong><span>Kullanıcı, Takım Admini, Süper Admin ve Kurucu Admin.</span></div></div>
             </div>
           </div>
           <div class="giris-form">
@@ -507,7 +555,7 @@
         <div class="giris-sarmal">
           <div class="giris-tanitim">
             <div>
-              <div class="etiket mb-3" style="color: #6ee7a0">Yeni hesap</div>
+              <div class="etiket mb-3" style="color: var(--sari)">Yeni hesap</div>
               <h1 class="mb-3">Kayıt ol, sonra<br />kulübünü yönetmek için başvur.</h1>
               <p>Her hesap Kullanıcı olarak açılır. Bir takımın verisini yönetmek istersen giriş yaptıktan sonra panelden başvurursun; Kurucu Admin onaylar.</p>
             </div>
