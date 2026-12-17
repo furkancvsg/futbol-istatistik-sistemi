@@ -17,6 +17,7 @@ Süper Lig takımlarının puan durumunu ve oyuncuların mevkiye özel istatisti
 - **Admin başvuru akışı:** Kullanıcı giriş yaptıktan sonra panelden takım ve gerekçe belirterek adminlik ister; Kurucu Admin başvuruyu Takım Admini ya da Süper Admin olarak onaylar veya reddeder.
 - **Yönetici yönetimi:** Kurucu Admin, adminlerin sorumlu olduğu takımı değiştirebilir veya yetkilerini kaldırabilir. Rol her istekte veritabanından okunduğu için değişiklik anında geçerli olur.
 - **Mevkiye özel istatistikler:** Kaleci (kurtarış, gol yememe), defans ve bek (top kapma, pas arası), orta saha ve kanat (kilit pas, pas isabeti, orta, çalım), forvet (gol, asist, xG).
+- **Oyuncu karşılaştırma:** İki oyuncu radar grafiğinde (Chart.js) yan yana görünür. Her eksen, oyuncunun mevkisinde en az 5 maç oynamış oyuncular arasındaki yüzdelik dilimidir; sayım istatistikleri maç başına çevrilerek kıyaslanır.
 - **Puan tablosu:** Takımlar puan ve averaja göre sıralanır; bir takıma tıklayınca oyuncuları listelenir, filtrelenir ve sıralanır.
 - **API dokümantasyonu:** Swagger UI (`/api-docs`); 18 endpoint, istek/cevap şemaları ve JWT ile denenebilir.
 - **Veri doğrulama:** Negatif istatistik, %100'ü aşan yüzde, toplam maçtan fazla 11 başlama ve ligde olmayan takım reddedilir.
@@ -34,7 +35,7 @@ Süper Lig takımlarının puan durumunu ve oyuncuların mevkiye özel istatisti
 ## Teknolojiler
 
 **Backend:** Node.js, Express, MongoDB, Mongoose, JWT, bcrypt, Swagger
-**Frontend:** JavaScript, HTML5, CSS3, Bootstrap
+**Frontend:** JavaScript, HTML5, CSS3, Bootstrap, Chart.js
 **Test:** Jest, node-mocks-http, Supertest
 **Yayın:** Render, MongoDB Atlas
 

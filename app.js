@@ -30,6 +30,11 @@ app.set("trust proxy", 1);
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(express.static(path.join(__dirname, "public")));
+// Grafik kütüphanesi CDN yerine npm paketinden sunulur (sürüm package.json'da sabit)
+app.use(
+  "/vendor/chart.js",
+  express.static(path.join(__dirname, "node_modules", "chart.js", "dist")),
+);
 
 // --- SWAGGER AYARLARI ---
 const swaggerOptions = {
