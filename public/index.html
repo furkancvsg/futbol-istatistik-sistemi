@@ -280,6 +280,15 @@
         padding: 2px 9px;
       }
       .mevki-cizgi { width: 4px; height: 18px; border-radius: 4px; }
+      .mevki-tahmin {
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--soluk);
+        border: 1px dashed #cbd5e1;
+        border-radius: 999px;
+        padding: 1px 8px;
+        cursor: help;
+      }
       .oyuncu-adi { font-weight: 600; }
       .oyuncu-takim { color: var(--soluk); font-size: 12.5px; }
       .veri-yok { color: #b6c0ce; }
@@ -659,11 +668,14 @@
                 <label class="form-label" for="p-position">Mevki</label>
                 <select id="p-position" class="form-select" onchange="onPositionChange()">
                   <option value="Kaleci">Kaleci</option>
-                  <option value="Defans">Defans</option>
+                  <option value="Stoper">Stoper</option>
                   <option value="Bek">Bek</option>
+                  <option value="Defansif Orta Saha">Defansif Orta Saha</option>
                   <option value="Orta Saha">Orta Saha</option>
+                  <option value="Ofansif Orta Saha">Ofansif Orta Saha</option>
                   <option value="Kanat">Kanat</option>
                   <option value="Forvet">Forvet</option>
+                  <option value="Defans">Defans (detaysız)</option>
                 </select>
               </div>
               <div class="col-6 col-md-2">

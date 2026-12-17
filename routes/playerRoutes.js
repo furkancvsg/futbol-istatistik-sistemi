@@ -21,7 +21,9 @@ const requireRole = require("../middlewares/requireRole");
  *         name: { type: string, example: Deneme Oyuncu }
  *         team: { type: string, description: "Ligde kayıtlı bir takımın adı. Sunucu bunu takımın kimliğine çevirip teamId olarak saklar", example: Galatasaray }
  *         teamId: { type: string, readOnly: true, description: Takımın kimliği (Team._id) }
- *         position: { type: string, enum: [Kaleci, Defans, Bek, Orta Saha, Kanat, Forvet], example: Forvet }
+ *         position: { type: string, enum: [Kaleci, Stoper, Bek, Defans, Defansif Orta Saha, Orta Saha, Ofansif Orta Saha, Kanat, Forvet], example: Forvet, description: "Detaylı mevki. Defans, henüz detaylandırılmamış defans oyuncusudur" }
+ *         apiMevki: { type: string, readOnly: true, enum: [Kaleci, Defans, Orta Saha, Forvet], description: API'nin verdiği kaba mevki }
+ *         mevkiTahmini: { type: boolean, readOnly: true, description: Detaylı mevki istatistiklerden tahmin edildiyse true }
  *         totalMatches: { type: integer, minimum: 0, nullable: true, example: 10 }
  *         starts11: { type: integer, minimum: 0, nullable: true, example: 8, description: totalMatches'tan büyük olamaz }
  *         minutes: { type: integer, minimum: 0, nullable: true, example: 720, description: Maç başına en fazla 120 }

@@ -36,19 +36,53 @@ const GENEL_ALANLAR = ["totalMatches", "starts11", "minutes", "rating"];
 
 // Her mevkide gösterilen ve girilen istatistikler (genel alanlara ek olarak).
 // Ön yüzdeki public/app.js içindeki MEVKI_ALANLARI ile aynı tutulmalı.
+//
+// API sadece Kaleci / Defans / Orta Saha / Forvet ayrımı yapar. Detaylı mevkiler
+// (Stoper, Bek, Defansif / Ofansif Orta Saha, Kanat) istatistiklerden tahmin edilir
+// (bkz. utils/mevkiTahmini.js) ya da admin tarafından elle seçilir. "Defans",
+// henüz tahmin edilmemiş ya da çok az oynamış defans oyuncularıdır.
 const KARTLAR = ["yellowCards", "redCards"];
 const MEVKI_ALANLARI = {
   Kaleci: ["saves", "goalsConceded", ...KARTLAR],
-  Defans: ["goals", "assists", "tackles", "interceptions", "passAccuracy", "foulsCommitted", "duelsWon", ...KARTLAR],
-  Bek: ["goals", "assists", "keyPasses", "tackles", "interceptions", "dribbles", "foulsCommitted", "duelsWon", ...KARTLAR],
-  "Orta Saha": ["goals", "assists", "keyPasses", "passAccuracy", "dribbles", "tackles", "foulsCommitted", "duelsWon", ...KARTLAR],
+  Stoper: ["goals", "assists", "tackles", "interceptions", "passAccuracy", "foulsCommitted", "duelsWon", ...KARTLAR],
+  Bek: ["goals", "assists", "keyPasses", "tackles", "interceptions", "dribbles", "passAccuracy", "foulsCommitted", "duelsWon", ...KARTLAR],
+  Defans: ["goals", "assists", "keyPasses", "tackles", "interceptions", "dribbles", "passAccuracy", "foulsCommitted", "duelsWon", ...KARTLAR],
+  "Defansif Orta Saha": ["goals", "assists", "tackles", "interceptions", "passAccuracy", "keyPasses", "foulsCommitted", "duelsWon", ...KARTLAR],
+  "Orta Saha": ["goals", "assists", "keyPasses", "passAccuracy", "dribbles", "tackles", "shotsOnTarget", "foulsCommitted", "duelsWon", ...KARTLAR],
+  "Ofansif Orta Saha": ["goals", "assists", "keyPasses", "shotsOnTarget", "shotAccuracy", "dribbles", "passAccuracy", "foulsCommitted", "duelsWon", ...KARTLAR],
   Kanat: ["goals", "assists", "keyPasses", "dribbles", "shotsOnTarget", "shotAccuracy", "foulsCommitted", "duelsWon", ...KARTLAR],
   Forvet: ["goals", "assists", "shotsOnTarget", "shotAccuracy", "keyPasses", "dribbles", "foulsCommitted", "duelsWon", ...KARTLAR],
 };
 
-// Mevkide kullanılmayan istatistikleri boşaltır (ör. kalecinin gol alanı)
+// Detaylı mevki -> API'nin kaba mevkisi
+const KABA_MEVKI = {
+  Kaleci: "Kaleci",
+  Stoper: "Defans",
+  Bek: "Defans",
+  Defans: "Defans",
+  "Defansif Orta Saha": "Orta Saha",
+  "Orta Saha": "Orta Saha",
+  "Ofansif Orta Saha": "Orta Saha",
+  Kanat: "Forvet",
+  Forvet: "Forvet",
+};
+const MEVKILER = Object.keys(MEVKI_ALANLARI);
+
+// Kaba mevkide saklanacak alanlar: o kaba mevkiye bağlı tüm detaylı mevkilerin
+// alanlarının birleşimi. Veri çekilirken buna göre temizlenir; böylece tahmin
+// sonrası oyuncu Bek de olsa Stoper da olsa verisi kaybolmaz.
+const KABA_MEVKI_ALANLARI = {};
+for (const [mevki, kaba] of Object.entries(KABA_MEVKI)) {
+  KABA_MEVKI_ALANLARI[kaba] = [
+    ...new Set([...(KABA_MEVKI_ALANLARI[kaba] || []), ...MEVKI_ALANLARI[mevki]]),
+  ];
+}
+
+// Mevkide kullanılmayan istatistikleri boşaltır (ör. kalecinin gol alanı).
+// Kaba mevki grubuna göre çalışır (Bek ile Stoper aynı alanları saklar).
 function mevkiDisiAlanlariTemizle(veri) {
-  const gecerli = [...GENEL_ALANLAR, ...(MEVKI_ALANLARI[veri.position] || [])];
+  const kaba = KABA_MEVKI[veri.position];
+  const gecerli = [...GENEL_ALANLAR, ...(KABA_MEVKI_ALANLARI[kaba] || [])];
   const sonuc = { ...veri };
   for (const alan of Object.keys(ISTATISTIK_ALANLARI)) {
     if (!gecerli.includes(alan)) sonuc[alan] = null;
@@ -132,6 +166,9 @@ module.exports = {
   ISTATISTIK_ALANLARI,
   GENEL_ALANLAR,
   MEVKI_ALANLARI,
+  MEVKILER,
+  KABA_MEVKI,
+  KABA_MEVKI_ALANLARI,
   mevkiDisiAlanlariTemizle,
   oyuncuVerisiniHazirla,
   tutarlilikHatasi,

@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const { MEVKILER } = require("../utils/oyuncuVerisi");
 
 const playerSchema = new mongoose.Schema(
   {
@@ -18,9 +19,14 @@ const playerSchema = new mongoose.Schema(
     elleDuzenlendi: { type: Boolean, default: false },
     position: {
       type: String,
-      enum: ["Kaleci", "Defans", "Bek", "Orta Saha", "Kanat", "Forvet"],
+      enum: MEVKILER,
       required: true,
     },
+    // API'nin verdiği kaba mevki (Kaleci / Defans / Orta Saha / Forvet)
+    apiMevki: { type: String, enum: ["Kaleci", "Defans", "Orta Saha", "Forvet"] },
+    // Detaylı mevki istatistiklerden tahmin edildiyse true; admin mevkiyi
+    // kendisi seçince false olur.
+    mevkiTahmini: { type: Boolean, default: false },
     // Varsayılan değer yok: girilmeyen alan null kalır ve ekranda "Veri Yok" görünür
     totalMatches: { type: Number, required: false, min: 0 },
     minutes: { type: Number, required: false, min: 0 },
