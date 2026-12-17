@@ -21,6 +21,7 @@ Süper Lig takımlarının puan durumunu ve oyuncuların mevkiye özel istatisti
 - **Toplam / maç başı:** Oyuncu listesi tek tıkla maç başı değerlere geçer; sıralama da buna göre yapılır. 5 maçtan az oynayanlar bu görünümde soluk gösterilir ve sona alınır. Seçim tarayıcıda hatırlanır.
 - **Puan tablosu:** Takımlar puan ve averaja göre sıralanır; bir takıma tıklayınca oyuncuları listelenir, filtrelenir ve sıralanır.
 - **API dokümantasyonu:** Swagger UI (`/api-docs`); 18 endpoint, istek/cevap şemaları ve JWT ile denenebilir.
+- **İlişkisel bağ:** Oyuncu takımına `teamId` (ObjectId) ile bağlıdır; takım adı API cevabına Mongoose `populate` ile eklenir. Takım yeniden adlandırılınca oyuncular etkilenmez.
 - **Veri doğrulama:** Negatif istatistik, %100'ü aşan yüzde, toplam maçtan fazla 11 başlama ve ligde olmayan takım reddedilir.
 - **Testler:** Jest ve mock nesnelerle controller ve middleware testleri, Supertest ile uçtan uca sunucu testleri.
 
@@ -67,6 +68,12 @@ Uygulama `http://localhost:3000`, API dokümantasyonu `http://localhost:3000/api
 npm run kurucu -- ornek@mail.com
 ```
 
+**Eski veritabanını güncellemek:** Oyuncular takımlarına kimlikle (`teamId`) bağlıdır. Bu değişiklikten önce oluşturulmuş bir veritabanında oyuncular takıma isimle bağlıysa bir kez şunu çalıştırın (önce `--evet` olmadan çalıştırıp ne değişeceğine bakın):
+
+```bash
+npm run takim-bagla -- --evet
+```
+
 **Veritabanını sıfırlamak:** `npm run db:sifirla` bağlı veritabanını ve kayıt sayılarını gösterir; `npm run db:sifirla -- --evet` hepsini siler.
 
 ## Gerçek Süper Lig verisi (API-Football)
@@ -84,7 +91,7 @@ npm run veri-cek -- --sezon 2024 --ara icardi   # tek oyuncuyu isimle çek (1-2 
 - Ücretsiz plan yalnızca 2022-2024 sezonlarını açar (`--sezon 2024` = 2024-25), günde 100 istek ve en fazla 3 sayfa verir. Bu yüzden oyuncular takım takım çekilir; tüm lig yaklaşık 40 istek tutar. Hak biterse komut kaldığı takımı yazar, ertesi gün `--takimdan` ile devam edilir. Kadrosu 3 sayfadan uzun takımlarda eksik kalan oyuncu `--ara` ile tek tek çekilebilir.
 - API'de olmayan alanlar (xG, kafa vuruşu, orta, uzun pas, top kazanma, gol yemeden biten maç) boş kalır; listede kimsede verisi olmayan sütun gizlenir. API bek/kanat ayrımı yapmadığı için mevkiler Kaleci, Defans, Orta Saha ve Forvet olarak gelir.
 - Bir admin oyuncuyu elle ekler ya da düzenlerse oyuncu işaretlenir; komut tekrar çalıştırıldığında bu oyuncunun üzerine yazmaz.
-- Takım adları Türkçe yazımla kaydedilir ("Besiktas" yerine "Beşiktaş"). Daha önce İngilizce yazımla kaydedilmiş takımlar, komut bir kez daha çalıştırılınca oyuncuları ve adminleriyle birlikte yeniden adlandırılır.
+- Takım adları Türkçe yazımla kaydedilir ("Besiktas" yerine "Beşiktaş"). Daha önce İngilizce yazımla kaydedilmiş takımlar, komut bir kez daha çalıştırılınca yeniden adlandırılır; oyuncular takıma kimlikle bağlı olduğu için etkilenmez, takım adminlerinin kulüp adı birlikte güncellenir.
 
 ## Yayına alma (Render + MongoDB Atlas)
 
@@ -161,7 +168,7 @@ app.js              Sunucu, Swagger ve MongoDB bağlantısı
 render.yaml         Render yayın ayarları
 config/             JWT ayarları
 utils/              Ortak yardımcılar (takım adı karşılaştırma, oyuncu verisi doğrulama)
-scripts/            Geliştirme komutları (veritabanı sıfırlama, Kurucu Admin atama)
+scripts/            Geliştirme komutları (veri çekme, veritabanı sıfırlama, Kurucu Admin atama, takım kimliği taşıma)
 controllers/        İş mantığı (auth, oyuncu, takım)
 middlewares/        authMiddleware (JWT doğrulama), requireRole (rol kontrolü), denemeSiniri (istek sınırı)
 models/             Mongoose şemaları (User, Player, Team)

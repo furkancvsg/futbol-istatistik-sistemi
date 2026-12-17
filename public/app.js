@@ -510,7 +510,9 @@ function listeyiGoster() {
   }
 
   if (selectedTeam) {
-    const kadro = allPlayers.filter((p) => temizleMetin(p.team) === temizleMetin(selectedTeam));
+    // Oyuncular takıma kimlikle bağlı: kadro teamId ile süzülür
+    const takim = takimlar.find((t) => temizleMetin(t.name) === temizleMetin(selectedTeam));
+    const kadro = takim ? allPlayers.filter((p) => String(p.teamId) === String(takim._id)) : [];
     baslik.textContent = selectedTeam;
     const birim = gosterim === "macbasi" ? " · Değerler maç başına" : "";
     alt.innerHTML = `${kadro.length} oyuncu${birim} · Sıralamak için sütun başlığına tıkla. ${geriLinki}`;

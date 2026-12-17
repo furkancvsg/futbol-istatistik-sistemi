@@ -113,10 +113,8 @@ exports.deleteTeam = async (req, res) => {
 
     // Takım silinince oyuncuları ve takım adminleri sahipsiz kalmasın:
     // önce onların taşınması / silinmesi gerekir.
-    const oyuncular = await Player.find({}, "team");
-    const oyuncuSayisi = oyuncular.filter((p) =>
-      isSameTeam(p.team, team.name),
-    ).length;
+    // Oyuncular takıma kimlikle bağlı: isim karşılaştırmasına gerek yok
+    const oyuncuSayisi = await Player.countDocuments({ teamId: team._id });
 
     const adminler = await User.find({ role: "Admin" }, "responsibleTeam");
     const adminSayisi = adminler.filter((u) =>

@@ -8,23 +8,28 @@ jest.mock("../models/Teams");
 const Team = require("../models/Teams");
 
 // Oyuncunun takımı ligdeki takımlarla karşılaştırıldığı için sahte bir lig
+const LIG = [
+  { _id: "t-gs", name: "Galatasaray" },
+  { _id: "t-fb", name: "Fenerbahçe" },
+];
 beforeEach(() => {
-  Team.find.mockResolvedValue([
-    { name: "Galatasaray" },
-    { name: "Fenerbahçe" },
-  ]);
+  Team.find.mockResolvedValue(LIG);
+  Team.findById.mockImplementation(async (id) => LIG.find((t) => t._id === id) || null);
 });
 
 describe("Player Controller Testleri", () => {
   it("getAllPlayers - Tüm futbolcuları başarıyla getirmeli ve 200 dönmeli", async () => {
     // 1. Hazırlık: Veritabanından geliyormuş gibi yapacak sahte futbolcu listesi
+    // teamId, populate ile takım kaydına dönüşmüş halde gelir
     const mockPlayers = [
-      { name: "Mauro Icardi", team: "Galatasaray", goals: 25, assists: 8 },
-      { name: "Edin Dzeko", team: "Fenerbahçe", goals: 20, assists: 5 },
+      { name: "Mauro Icardi", teamId: LIG[0], goals: 25, assists: 8 },
+      { name: "Edin Dzeko", teamId: LIG[1], goals: 20, assists: 5 },
     ];
 
-    // Modelin find metodunu, bizim sahte listemizi döndürecek şekilde ayarlıyoruz
-    Player.find.mockResolvedValue(mockPlayers);
+    // Player.find().populate().lean() zincirini taklit ediyoruz
+    const lean = jest.fn().mockResolvedValue(mockPlayers);
+    const populate = jest.fn().mockReturnValue({ lean });
+    Player.find.mockReturnValue({ populate });
 
     // Sahte İstek (req) ve Cevap (res) nesneleri oluşturuyoruz
     const req = httpMocks.createRequest();
@@ -35,8 +40,13 @@ describe("Player Controller Testleri", () => {
 
     // 3. Kontrol (Assertion): Sonuçlar beklediğimiz gibi mi?
     expect(res.statusCode).toBe(200); // Durum kodu 200 (Başarılı) olmalı
-    expect(res._getJSONData()).toStrictEqual(mockPlayers); // Dönen veri bizim sahte listeyle aynı olmalı
+    // Takım adı "team", kimliği "teamId" olarak dönmeli
+    expect(res._getJSONData()).toStrictEqual([
+      { name: "Mauro Icardi", teamId: "t-gs", team: "Galatasaray", goals: 25, assists: 8 },
+      { name: "Edin Dzeko", teamId: "t-fb", team: "Fenerbahçe", goals: 20, assists: 5 },
+    ]);
     expect(Player.find).toHaveBeenCalledTimes(1); // find metodu sadece 1 kere çağrılmış olmalı
+    expect(populate).toHaveBeenCalledWith("teamId", "name");
   });
 });
 
@@ -44,7 +54,7 @@ describe("updatePlayer yetki kontrolü", () => {
   beforeEach(() => jest.clearAllMocks());
 
   it("Takım Admini başka takımın oyuncusunu güncelleyememeli", async () => {
-    Player.findById.mockResolvedValue({ _id: "p1", team: "Fenerbahçe" });
+    Player.findById.mockResolvedValue({ _id: "p1", teamId: "t-fb" });
 
     const req = httpMocks.createRequest({
       params: { id: "p1" },
@@ -60,7 +70,7 @@ describe("updatePlayer yetki kontrolü", () => {
   });
 
   it("Takım Admini kendi oyuncusunu başka takıma taşıyamamalı", async () => {
-    Player.findById.mockResolvedValue({ _id: "p1", team: "Galatasaray" });
+    Player.findById.mockResolvedValue({ _id: "p1", teamId: "t-gs" });
 
     const req = httpMocks.createRequest({
       params: { id: "p1" },
@@ -76,8 +86,8 @@ describe("updatePlayer yetki kontrolü", () => {
   });
 
   it("Takım Admini kendi takımının oyuncusunu güncelleyebilmeli", async () => {
-    Player.findById.mockResolvedValue({ _id: "p1", team: "Galatasaray" });
-    Player.findByIdAndUpdate.mockResolvedValue({ _id: "p1", goals: 10 });
+    Player.findById.mockResolvedValue({ _id: "p1", teamId: "t-gs" });
+    Player.findByIdAndUpdate.mockResolvedValue({ _id: "p1", teamId: "t-gs", goals: 10 });
 
     const req = httpMocks.createRequest({
       params: { id: "p1" },
@@ -93,6 +103,7 @@ describe("updatePlayer yetki kontrolü", () => {
     // Düzenlenen oyuncu işaretlenir; veri çekme komutu artık üzerine yazmaz
     const guncelleme = Player.findByIdAndUpdate.mock.calls[0][1].$set;
     expect(guncelleme).toMatchObject({ goals: 10, elleDuzenlendi: true });
+    expect(res._getJSONData().player.team).toBe("Galatasaray");
   });
 });
 
@@ -100,7 +111,7 @@ describe("Türkçe karakterli takım isimleri", () => {
   beforeEach(() => jest.clearAllMocks());
 
   it("'fenerbahce' olarak kayıtlı admin 'Fenerbahçe' oyuncusunu silebilmeli", async () => {
-    Player.findById.mockResolvedValue({ _id: "p2", team: "Fenerbahçe" });
+    Player.findById.mockResolvedValue({ _id: "p2", teamId: "t-fb" });
     Player.findByIdAndDelete.mockResolvedValue({});
 
     const req = httpMocks.createRequest({ params: { id: "p2" } });
@@ -111,5 +122,24 @@ describe("Türkçe karakterli takım isimleri", () => {
 
     expect(res.statusCode).toBe(200);
     expect(Player.findByIdAndDelete).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("Takım adı değişince", () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  it("oyuncu kimlikle bağlı olduğu için yeni adla yetkilendirilmeli", async () => {
+    // Takım "Besiktas"tan "Beşiktaş"a yeniden adlandırıldı; oyuncu kaydı değişmedi
+    Team.findById.mockResolvedValue({ _id: "t-bjk", name: "Beşiktaş" });
+    Player.findById.mockResolvedValue({ _id: "p3", teamId: "t-bjk" });
+    Player.findByIdAndDelete.mockResolvedValue({});
+
+    const req = httpMocks.createRequest({ params: { id: "p3" } });
+    req.user = { role: "Admin", responsibleTeam: "Beşiktaş" };
+    const res = httpMocks.createResponse();
+
+    await playerController.deletePlayer(req, res);
+
+    expect(res.statusCode).toBe(200);
   });
 });
