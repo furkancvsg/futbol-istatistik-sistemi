@@ -24,7 +24,7 @@ function istatistik(ek = {}) {
   return {
     team: { id: 645, name: "Galatasaray" },
     league: { id: SUPER_LIG },
-    games: { appearences: 12, lineups: 10, position: "Attacker" },
+    games: { appearences: 12, lineups: 10, minutes: 950, rating: "7.233333", position: "Attacker" },
     shots: { total: 40, on: 22 },
     goals: { total: 9, conceded: null, assists: 3, saves: null },
     passes: { total: 300, key: 15, accuracy: 78 },
@@ -32,6 +32,7 @@ function istatistik(ek = {}) {
     duels: { total: 80, won: 36 },
     dribbles: { attempts: 20, success: 11 },
     fouls: { drawn: 10, committed: 7 },
+    cards: { yellow: 3, yellowred: 1, red: null },
     ...ek,
   };
 }
@@ -107,6 +108,11 @@ describe("oyuncuyuCevir", () => {
       dribbles: 11,
       foulsCommitted: 7,
       saves: null,
+      minutes: 950,
+      rating: 7.23, // "7.233333" -> 2 ondalık
+      shotAccuracy: 55, // 22 / 40
+      yellowCards: 3,
+      redCards: 1, // ikinci sarıdan
     });
   });
 
