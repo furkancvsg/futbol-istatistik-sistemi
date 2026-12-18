@@ -37,10 +37,9 @@ const GENEL_ALANLAR = ["totalMatches", "starts11", "minutes", "rating"];
 // Her mevkide gösterilen ve girilen istatistikler (genel alanlara ek olarak).
 // Ön yüzdeki public/app.js içindeki MEVKI_ALANLARI ile aynı tutulmalı.
 //
-// API sadece Kaleci / Defans / Orta Saha / Forvet ayrımı yapar. Detaylı mevkiler
-// (Stoper, Bek, Defansif / Ofansif Orta Saha, Kanat) istatistiklerden tahmin edilir
-// (bkz. utils/mevkiTahmini.js) ya da admin tarafından elle seçilir. "Defans",
-// henüz tahmin edilmemiş ya da çok az oynamış defans oyuncularıdır.
+// API sadece Kaleci / Defans / Orta Saha / Forvet ayrımı yapar; veri çekilen oyuncular
+// bu mevkilerle gelir. Detaylı mevkiler (Stoper, Bek, Defansif / Ofansif Orta Saha,
+// Kanat) admin tarafından elle seçilir; elle düzenlenen oyuncuya veri çekme dokunmaz.
 const KARTLAR = ["yellowCards", "redCards"];
 const MEVKI_ALANLARI = {
   Kaleci: ["saves", "goalsConceded", ...KARTLAR],
@@ -69,8 +68,8 @@ const KABA_MEVKI = {
 const MEVKILER = Object.keys(MEVKI_ALANLARI);
 
 // Kaba mevkide saklanacak alanlar: o kaba mevkiye bağlı tüm detaylı mevkilerin
-// alanlarının birleşimi. Veri çekilirken buna göre temizlenir; böylece tahmin
-// sonrası oyuncu Bek de olsa Stoper da olsa verisi kaybolmaz.
+// alanlarının birleşimi. Veri çekilirken buna göre temizlenir; böylece admin
+// oyuncuyu sonradan Bek ya da Stoper yapsa da verisi kaybolmaz.
 const KABA_MEVKI_ALANLARI = {};
 for (const [mevki, kaba] of Object.entries(KABA_MEVKI)) {
   KABA_MEVKI_ALANLARI[kaba] = [

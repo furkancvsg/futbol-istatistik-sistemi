@@ -25,7 +25,6 @@ const {
   tutarlilikHatasi,
   mevkiDisiAlanlariTemizle,
 } = require("../utils/oyuncuVerisi");
-const { mevkileriGuncelle } = require("../utils/mevkiTahmini");
 const {
   superLigiBul,
   puanTablosunuCevir,
@@ -244,12 +243,6 @@ async function oyunculariYaz(ligId, sezon, takimHaritasi) {
   console.log(
     `Oyuncular: ${sayac.yeni} yeni, ${sayac.guncellenen} güncellendi, ${sayac.korunan} elle düzenlendiği için korundu, ${sayac.atlanan} atlandı.`,
   );
-
-  // Güncel istatistiklere göre detaylı mevkiler (Bek, Kanat, ...) yeniden tahmin edilir
-  const { kararlar } = await mevkileriGuncelle(mongoose.connection.db.collection("players"), {
-    uygula: true,
-  });
-  console.log(`Detaylı mevki tahmini: ${kararlar.filter((k) => k.tahmin).length} oyuncu.`);
 }
 
 async function oyuncuyuYaz(apiKaydi, ligId, takimHaritasi, mevcutlar, sayac) {
@@ -279,11 +272,6 @@ async function oyuncuyuYaz(apiKaydi, ligId, takimHaritasi, mevcutlar, sayac) {
   if (islem === "koru") {
     sayac.korunan++;
   } else if (islem === "guncelle") {
-    // Daha önce detaylı mevkiye ayrılmış oyuncunun mevkisi, API'nin kaba mevkisi
-    // değişmediyse korunur (sonradan tahmin yeniden yapılır).
-    if (kayit.mevkiTahmini && kayit.apiMevki === oyuncu.apiMevki) {
-      oyuncu.position = kayit.position;
-    }
     Object.assign(kayit, oyuncu);
     await kayit.save();
     sayac.guncellenen++;
