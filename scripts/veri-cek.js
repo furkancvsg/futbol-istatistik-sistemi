@@ -25,6 +25,7 @@ const {
   tutarlilikHatasi,
   mevkiDisiAlanlariTemizle,
 } = require("../utils/oyuncuVerisi");
+const { enCokMevki } = require("../utils/kadroMevki");
 const {
   superLigiBul,
   puanTablosunuCevir,
@@ -272,6 +273,9 @@ async function oyuncuyuYaz(apiKaydi, ligId, takimHaritasi, mevcutlar, sayac) {
   if (islem === "koru") {
     sayac.korunan++;
   } else if (islem === "guncelle") {
+    // Mevkisi maç kadrolarından bulunmuşsa (npm run kadro-cek) API'nin kaba mevkisi yazılmaz
+    const kadroMevkisi = enCokMevki(kayit.mevkiSayilari);
+    if (kadroMevkisi) oyuncu.position = kadroMevkisi;
     Object.assign(kayit, oyuncu);
     await kayit.save();
     sayac.guncellenen++;

@@ -16,7 +16,7 @@ Süper Lig takımlarının puan durumunu ve oyuncuların mevkiye özel istatisti
 - **4 rollü yetkilendirme:** Tüm kontroller sunucu tarafında, middleware ve controller katmanında yapılır.
 - **Admin başvuru akışı:** Kullanıcı giriş yaptıktan sonra panelden takım ve gerekçe belirterek adminlik ister; Kurucu Admin başvuruyu Takım Admini ya da Süper Admin olarak onaylar veya reddeder.
 - **Yönetici yönetimi:** Kurucu Admin, adminlerin sorumlu olduğu takımı değiştirebilir veya yetkilerini kaldırabilir. Rol her istekte veritabanından okunduğu için değişiklik anında geçerli olur.
-- **Detaylı mevkiler:** API sadece Kaleci / Defans / Orta Saha / Forvet ayrımı yapar; veri bu mevkilerle gelir. Admin, oyuncuyu Stoper, Bek, Defansif / Ofansif Orta Saha ya da Kanat yapabilir; elle düzenlenen oyuncuya veri çekme komutu dokunmaz.
+- **Detaylı mevkiler (maç kadrolarından):** API'nin oyuncu istatistikleri sadece Kaleci / Defans / Orta Saha / Forvet ayrımı yapar. `npm run kadro-cek` her maçın ilk 11'indeki saha konumundan (grid) mevkiyi bulur: dörtlü defansın uçları Bek, ortası Stoper; ikili pivot Defansif Orta Saha; 4-2-3-1'in 10 numarası Ofansif Orta Saha; üçlü hücumun uçları Kanat. Oyuncunun en sık oynadığı yer mevkisi olur; oyuncu adının üzerine gelince dağılım görünür. Admin elle düzeltebilir.
 - **Mevkiye özel istatistikler:** Her oyuncuda maç, ilk 11, dakika ve reyting; kalecide kurtarış ve yenilen gol, defansta top çalma ve pas arası, orta sahada kilit pas ve pas isabeti, forvet ve kanatta isabetli şut ve şut isabeti %. Tüm mevkilerde sarı/kırmızı kart.
 - **Oyuncu karşılaştırma:** İki oyuncu radar grafiğinde (Chart.js) yan yana görünür. Her eksen, oyuncunun mevkisinde en az 450 dakika oynamış oyuncular arasındaki yüzdelik dilimidir; sayım istatistikleri 90 dakika başına çevrilerek kıyaslanır.
 - **Toplam / 90 dakika başı:** Oyuncu listesi tek tıkla 90 dakika başı değerlere geçer; sıralama da buna göre yapılır. 450 dakikadan az oynayanlar bu görünümde soluk gösterilir ve sona alınır. Seçim tarayıcıda hatırlanır.
@@ -132,6 +132,18 @@ npm run kurucu -- ornek@mail.com
 İş bitince yerel geliştirmeye dönmek için `.env` içindeki `MONGO_URI` satırını tekrar boşaltın.
 
 > Ücretsiz Render servisi 15 dakika istek almazsa uykuya geçer; sonraki ilk açılış yaklaşık bir dakika sürer. `main` dalına her push'ta site otomatik yeniden yayınlanır.
+
+## Detaylı mevkiler: `npm run kadro-cek`
+
+```bash
+npm run kadro-kontrol -- --sezon 2024                  # kadrolarda saha konumu geliyor mu (2 istek)
+npm run kadro-cek -- --sezon 2024                      # kadroları çek ve veritabanına uygula
+npm run kadro-cek -- --sezon 2024 --sadece-uygula      # istek harcamadan, çekilmiş kadroları uygula
+```
+
+- Her maç 1 istek; sezon yaklaşık 342 maç. Ücretsiz planda günde 100 istek olduğu için komut her gün en yeni maçtan geriye doğru kaldığı yerden devam eder. İlk gün son ~10 haftanın kadroları çekilir ve mevkiler o maçlara göre belirlenir; sonraki günlerde tüm sezona tamamlanır.
+- Çekilen kadrolar `veri/kadrolar-2024.json` dosyasında saklanır (git'e eklenmez). Başka bir veritabanına (ör. Atlas) uygulamak için `--sadece-uygula` yeterli, istek harcanmaz.
+- `npm run veri-cek` tekrar çalıştığında kadrodan bulunan mevkiyi ezmez.
 
 ## Testler
 

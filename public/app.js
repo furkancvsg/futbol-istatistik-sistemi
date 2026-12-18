@@ -541,6 +541,14 @@ function filterPlayers() {
   listeyiGoster();
 }
 
+// Oyuncu adının üzerine gelince mevkinin nereden geldiğini gösterir
+function mevkiAciklamasi(p) {
+  const sayilar = p.mevkiSayilari && Object.entries(p.mevkiSayilari).sort((a, b) => b[1] - a[1]);
+  if (!sayilar || !sayilar.length) return "";
+  const metin = sayilar.map(([mevki, n]) => `${mevki}: ${n} maç`).join(", ");
+  return `title="İlk 11 kadrolarına göre (${escapeHtml(metin)})"`;
+}
+
 // Ekranda en son gösterilen oyuncular (sıralama bunlar üzerinde yapılır)
 let sonGosterilenOyuncular = [];
 
@@ -616,7 +624,7 @@ function renderPlayerList(players) {
         return `
           <tr class="${azMac(p) ? "az-mac" : ""}" ${azMac(p) ? `title="${MIN_DAKIKA} dakikadan az oynadı; 90 dakika başı değerler yanıltıcı olabilir"` : ""}>
             <td class="ps-3">
-              <div class="oyuncu-adi">${escapeHtml(p.name)}<button class="kiyas-btn" title="Karşılaştırmaya ekle" onclick="karsilastirmayaEkle('${p._id}')">Kıyasla</button></div>
+              <div class="oyuncu-adi" ${mevkiAciklamasi(p)}>${escapeHtml(p.name)}<button class="kiyas-btn" title="Karşılaştırmaya ekle" onclick="karsilastirmayaEkle('${p._id}')">Kıyasla</button></div>
               ${tekTakim ? "" : `<div class="oyuncu-takim">${escapeHtml(p.team)}</div>`}
             </td>
             ${hucreler}
