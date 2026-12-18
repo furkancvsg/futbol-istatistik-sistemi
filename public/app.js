@@ -118,20 +118,27 @@ const GENEL_ALANLAR = ["totalMatches", "starts11", "minutes", "rating"];
 // Her mevkide gösterilen istatistikler. Sunucudaki utils/oyuncuVerisi.js
 // içindeki MEVKI_ALANLARI ile aynı tutulmalı.
 const KARTLAR = ["yellowCards", "redCards"];
+// "Defans": henüz detaylandırılmamış (az oynamış ya da tahmin edilmemiş) defans oyuncusu
 const MEVKI_ALANLARI = {
   Kaleci: ["saves", "goalsConceded", ...KARTLAR],
-  Defans: ["goals", "assists", "tackles", "interceptions", "passAccuracy", "foulsCommitted", "duelsWon", ...KARTLAR],
-  Bek: ["goals", "assists", "keyPasses", "tackles", "interceptions", "dribbles", "foulsCommitted", "duelsWon", ...KARTLAR],
-  "Orta Saha": ["goals", "assists", "keyPasses", "passAccuracy", "dribbles", "tackles", "foulsCommitted", "duelsWon", ...KARTLAR],
+  Stoper: ["goals", "assists", "tackles", "interceptions", "passAccuracy", "foulsCommitted", "duelsWon", ...KARTLAR],
+  Bek: ["goals", "assists", "keyPasses", "tackles", "interceptions", "dribbles", "passAccuracy", "foulsCommitted", "duelsWon", ...KARTLAR],
+  Defans: ["goals", "assists", "keyPasses", "tackles", "interceptions", "dribbles", "passAccuracy", "foulsCommitted", "duelsWon", ...KARTLAR],
+  "Defansif Orta Saha": ["goals", "assists", "tackles", "interceptions", "passAccuracy", "keyPasses", "foulsCommitted", "duelsWon", ...KARTLAR],
+  "Orta Saha": ["goals", "assists", "keyPasses", "passAccuracy", "dribbles", "tackles", "shotsOnTarget", "foulsCommitted", "duelsWon", ...KARTLAR],
+  "Ofansif Orta Saha": ["goals", "assists", "keyPasses", "shotsOnTarget", "shotAccuracy", "dribbles", "passAccuracy", "foulsCommitted", "duelsWon", ...KARTLAR],
   Kanat: ["goals", "assists", "keyPasses", "dribbles", "shotsOnTarget", "shotAccuracy", "foulsCommitted", "duelsWon", ...KARTLAR],
   Forvet: ["goals", "assists", "shotsOnTarget", "shotAccuracy", "keyPasses", "dribbles", "foulsCommitted", "duelsWon", ...KARTLAR],
 };
 
 const MEVKI_RENKLERI = {
   Kaleci: "#f5b301",
-  Defans: "#2563eb",
+  Stoper: "#1d4ed8",
   Bek: "#0ea5e9",
+  Defans: "#64748b",
+  "Defansif Orta Saha": "#0f766e",
   "Orta Saha": "#12a150",
+  "Ofansif Orta Saha": "#65a30d",
   Kanat: "#8b5cf6",
   Forvet: "#dc2626",
 };
@@ -618,11 +625,14 @@ function renderPlayerList(players) {
       })
       .join("");
 
+    const tahminli = grup.some((p) => p.mevkiTahmini);
     html += `
       <div class="mevki-baslik">
         <span class="mevki-cizgi" style="background:${MEVKI_RENKLERI[mevki]}"></span>
         <h3>${mevki}</h3>
         <span class="mevki-sayac">${grup.length}</span>
+        ${tahminli ? `<span class="mevki-tahmin" title="API sadece Defans / Orta Saha / Forvet ayrımı yapıyor. Detaylı mevki, oyuncunun 90 dakika başı istatistiklerinden tahmin edildi. Admin düzenleyerek değiştirebilir.">tahmini</span>` : ""}
+        ${mevki === "Defans" ? `<span class="mevki-tahmin" title="Detaylı mevki tahmini için yeterince oynamamış (270 dakikadan az) ya da henüz tahmin yapılmamış.">detaysız</span>` : ""}
       </div>
       <div class="tablo-kap mb-2">
         <table class="tablo">

@@ -13,7 +13,8 @@
     "kurucu": "node scripts/kurucu-yap.js",
     "veri-cek": "node scripts/veri-cek.js",
     "takim-bagla": "node scripts/takim-bagla.js",
-    "veri-durumu": "node scripts/veri-durumu.js"
+    "veri-durumu": "node scripts/veri-durumu.js",
+    "mevki-tahmin": "node scripts/mevki-tahmin.js"
   },
   "keywords": [],
   "author": "",

@@ -53,7 +53,7 @@ exports.createPlayer = async (req, res) => {
     const tutarsizlik = tutarlilikHatasi(veri);
     if (tutarsizlik) return res.status(400).json({ error: tutarsizlik });
 
-    const newPlayer = await Player.create({ ...veri, elleDuzenlendi: true });
+    const newPlayer = await Player.create({ ...veri, elleDuzenlendi: true, mevkiTahmini: false });
     return res.status(201).json({
       message: "Oyuncu başarıyla eklendi! 📋",
       player: oyuncuCiktisi(newPlayer, takim.name),
@@ -127,6 +127,9 @@ exports.updatePlayer = async (req, res) => {
         : playerToUpdate;
     const tutarsizlik = tutarlilikHatasi({ ...eskiHali, ...veri });
     if (tutarsizlik) return res.status(400).json({ error: tutarsizlik });
+
+    // Admin mevkiyi kendisi seçtiyse artık tahmin değildir
+    if ("position" in veri) veri.mevkiTahmini = false;
 
     const updatedPlayer = await Player.findByIdAndUpdate(
       id,
