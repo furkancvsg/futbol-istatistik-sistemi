@@ -1,2 +1,4 @@
 node_modules/
 .env
+# API'den çekilen ham veri önbelleği (npm run kadro-cek)
+veri/

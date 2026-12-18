@@ -37,9 +37,10 @@ const GENEL_ALANLAR = ["totalMatches", "starts11", "minutes", "rating"];
 // Her mevkide gösterilen ve girilen istatistikler (genel alanlara ek olarak).
 // Ön yüzdeki public/app.js içindeki MEVKI_ALANLARI ile aynı tutulmalı.
 //
-// API sadece Kaleci / Defans / Orta Saha / Forvet ayrımı yapar; veri çekilen oyuncular
-// bu mevkilerle gelir. Detaylı mevkiler (Stoper, Bek, Defansif / Ofansif Orta Saha,
-// Kanat) admin tarafından elle seçilir; elle düzenlenen oyuncuya veri çekme dokunmaz.
+// API oyuncu istatistiklerinde sadece Kaleci / Defans / Orta Saha / Forvet ayrımı yapar.
+// Detaylı mevkiler (Stoper, Bek, Defansif / Ofansif Orta Saha, Kanat) maç kadrolarındaki
+// saha konumundan bulunur (npm run kadro-cek) ya da admin tarafından elle seçilir.
+// Hiç ilk 11'de başlamamış oyuncu API'nin kaba mevkisinde kalır.
 const KARTLAR = ["yellowCards", "redCards"];
 const MEVKI_ALANLARI = {
   Kaleci: ["saves", "goalsConceded", ...KARTLAR],

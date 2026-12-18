@@ -15,7 +15,8 @@
     "takim-bagla": "node scripts/takim-bagla.js",
     "veri-durumu": "node scripts/veri-durumu.js",
     "mevki-geri-al": "node scripts/mevki-geri-al.js",
-    "kadro-kontrol": "node scripts/kadro-kontrol.js"
+    "kadro-kontrol": "node scripts/kadro-kontrol.js",
+    "kadro-cek": "node scripts/kadro-cek.js"
   },
   "keywords": [],
   "author": "",
