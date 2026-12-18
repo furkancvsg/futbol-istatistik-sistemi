@@ -149,10 +149,13 @@
         flex-direction: column;
         justify-content: space-between;
         position: relative;
+        /* Santra yuvarlağı panelin dışına (forma) taşmasın */
+        overflow: hidden;
       }
       /* Saha çizgileri: sağ kenar orta saha çizgisi, üzerinde santra yuvarlağı */
       .giris-tanitim::before {
         content: "";
+        pointer-events: none;
         position: absolute;
         top: 0;
         bottom: 0;
@@ -161,6 +164,7 @@
       }
       .giris-tanitim::after {
         content: "";
+        pointer-events: none;
         position: absolute;
         right: -140px;
         top: 50%;
