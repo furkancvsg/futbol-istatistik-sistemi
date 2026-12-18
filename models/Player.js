@@ -22,11 +22,9 @@ const playerSchema = new mongoose.Schema(
       enum: MEVKILER,
       required: true,
     },
-    // API'nin verdiği kaba mevki (Kaleci / Defans / Orta Saha / Forvet)
+    // API'nin verdiği kaba mevki (Kaleci / Defans / Orta Saha / Forvet).
+    // Admin detaylı mevki (ör. Bek) seçse bile API'nin söylediği burada kalır.
     apiMevki: { type: String, enum: ["Kaleci", "Defans", "Orta Saha", "Forvet"] },
-    // Detaylı mevki istatistiklerden tahmin edildiyse true; admin mevkiyi
-    // kendisi seçince false olur.
-    mevkiTahmini: { type: Boolean, default: false },
     // Varsayılan değer yok: girilmeyen alan null kalır ve ekranda "Veri Yok" görünür
     totalMatches: { type: Number, required: false, min: 0 },
     minutes: { type: Number, required: false, min: 0 },

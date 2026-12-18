@@ -14,7 +14,8 @@
     "veri-cek": "node scripts/veri-cek.js",
     "takim-bagla": "node scripts/takim-bagla.js",
     "veri-durumu": "node scripts/veri-durumu.js",
-    "mevki-tahmin": "node scripts/mevki-tahmin.js"
+    "mevki-geri-al": "node scripts/mevki-geri-al.js",
+    "kadro-kontrol": "node scripts/kadro-kontrol.js"
   },
   "keywords": [],
   "author": "",

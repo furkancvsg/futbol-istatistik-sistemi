@@ -118,7 +118,7 @@ const GENEL_ALANLAR = ["totalMatches", "starts11", "minutes", "rating"];
 // Her mevkide gösterilen istatistikler. Sunucudaki utils/oyuncuVerisi.js
 // içindeki MEVKI_ALANLARI ile aynı tutulmalı.
 const KARTLAR = ["yellowCards", "redCards"];
-// "Defans": henüz detaylandırılmamış (az oynamış ya da tahmin edilmemiş) defans oyuncusu
+// API'den gelen oyuncular Kaleci / Defans / Orta Saha / Forvet olur; detaylı mevkiler admin seçimi
 const MEVKI_ALANLARI = {
   Kaleci: ["saves", "goalsConceded", ...KARTLAR],
   Stoper: ["goals", "assists", "tackles", "interceptions", "passAccuracy", "foulsCommitted", "duelsWon", ...KARTLAR],
@@ -625,14 +625,11 @@ function renderPlayerList(players) {
       })
       .join("");
 
-    const tahminli = grup.some((p) => p.mevkiTahmini);
     html += `
       <div class="mevki-baslik">
         <span class="mevki-cizgi" style="background:${MEVKI_RENKLERI[mevki]}"></span>
         <h3>${mevki}</h3>
         <span class="mevki-sayac">${grup.length}</span>
-        ${tahminli ? `<span class="mevki-tahmin" title="API sadece Defans / Orta Saha / Forvet ayrımı yapıyor. Detaylı mevki, oyuncunun 90 dakika başı istatistiklerinden tahmin edildi. Admin düzenleyerek değiştirebilir.">tahmini</span>` : ""}
-        ${mevki === "Defans" ? `<span class="mevki-tahmin" title="Detaylı mevki tahmini için yeterince oynamamış (270 dakikadan az) ya da henüz tahmin yapılmamış.">detaysız</span>` : ""}
       </div>
       <div class="tablo-kap mb-2">
         <table class="tablo">
